@@ -6,10 +6,10 @@
     - Haz clic en el botón Sign up (Registrarse).
     - Completa el formulario con tu correo electrónico, contraseña y nombre de usuario.
     - Sigue las instrucciones para verificar tu correo electrónico y configurar tu cuenta.
-> [!NOTA]
+> [!NOTE]
 > - Si ya tienes una cuenta, puedes omitir este paso.
 
-> [!IMPORTANTE]
+> [!IMPORTANT]
 > Procura proteger tu cuenta github de la mejjor manera posible. utiliza el 2FA o cualquier otor método de seguridad para mantenerte protegido.
 
 2. Crear un repositorio remoto
@@ -25,5 +25,5 @@
 3. Copiar la URL del repositorio remoto
 Una vez creado el repositorio, verás una página con instrucciones para conectarlo a un repositorio local ó pudes seguir la guía [Init git](./init_git.md) - [Repositorio existente](./existing_repo_git.md). Copia la URL SSH o HTTPS del repositorio (por ejemplo, git@github.com:stalyn21/DevOps-Toolkit.git).
 
-> [!NOTA]
+> [!NOTE]
 > Se recomienda usar la URL SSH si tienes configuradas tus claves SSH. Si no, puedes usar HTTPS.

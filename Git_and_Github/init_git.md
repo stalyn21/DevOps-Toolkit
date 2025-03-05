@@ -2,7 +2,7 @@
 
 ## Pasos:
 
-> [!NOTA]
+> [!NOTE]
 > **Antes de comenzar este tutorial** tienes que [crearte una cuenta en Github y crear un repositorio](./cuenta_repo_github.md).
 > **Si ya tienes un proyecto listo para subirlo al repositorio.** No hay necesidad de seguir estos pasos. Debido a que tienes que [crearte una cuenta y repositorio en Github](./cuenta_repo_github.md). Paras luego continuar con [subir proyecto al repositorio en Github](./existing_repo_git.md).
 
@@ -63,7 +63,7 @@ Sube los cambios al repositorio remoto y configura la rama main para rastrear la
 git push -u origin main
 ```
 
-> [!IMPORTANTE]
+> [!IMPORTANT]
 > - **Configurar claves SSH:** Si usas la URL SSH, asegúrate de tener configuradas tus claves SSH. Puedes seguir esta [guía oficial de GitHub](https://docs.github.com/es/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent) o puede seguir [este tutorial](./ssh_key.md).
 > - **Verificar el estado del repositorio:** Usa git status para verificar qué archivos están en el área de preparación antes de hacer un commit.
 > - **Mensajes de commit claros:** Siempre utiliza mensajes descriptivos para facilitar el seguimiento de los cambios.
