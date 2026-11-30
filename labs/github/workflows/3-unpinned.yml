@@ -1,0 +1,11 @@
+# A tag can be moved to another commit. A commit cannot change.
+name: Lint
+on: [push]
+permissions:
+  contents: read
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: some-vendor/lint-action@v3
+      - run: make lint

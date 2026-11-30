@@ -1,0 +1,9 @@
+[user]
+	name = Dev
+	email = dev@example.com
+[init]
+	defaultBranch = main
+[core]
+	editor = vi
+[advice]
+	detachedHead = false

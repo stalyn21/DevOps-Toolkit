@@ -1,8 +1,9 @@
 # client ──(front)── bastion ──(back, internal)── server
 x-sshd: &sshd
-  build: .
   image: toolkit-ssh
+  pull_policy: never
   init: true
+  stop_grace_period: 2s
   cap_drop: [ALL]
   cap_add: [CHOWN, SETGID, SETUID, SYS_CHROOT]
   security_opt: ['no-new-privileges:true']

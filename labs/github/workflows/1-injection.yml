@@ -1,0 +1,12 @@
+# The title of an issue is written by anyone. What happens if it contains "; id; "?
+name: Greet
+on:
+  issues:
+    types: [opened]
+permissions: {}
+jobs:
+  greet:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          echo "New issue: ${{ github.event.issue.title }}"

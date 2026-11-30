@@ -1,0 +1,20 @@
+# It never works: find its mistakes.
+name: Build
+on: [push]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - id: version
+        run: echo "version=1.0" >> "$GITHUB_OUTPUT"
+  publish:
+    needs: biuld
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "Publishing $VERSION"
+        env:
+          VERSION: ${{ needs.build.outputs.version }}

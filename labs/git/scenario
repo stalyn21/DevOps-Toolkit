@@ -1,0 +1,236 @@
+#!/usr/bin/env bash
+# Creates repositories with a problem and checks whether you solved it.
+set -euo pipefail
+
+WORK=~/work
+STATE=~/.scenario
+NAMES=(lost-commit deleted-branch wrong-branch conflict diverged bisect revert secret signing)
+TOKEN=tok_live_4f9a1c77
+
+usage() {
+  cat <<'TEXT'
+Usage: scenario <command> [name]
+
+  list             show the scenarios
+  start <name>     create ~/work/<name>
+  restart <name>   delete your work in that scenario and create it again
+  check <name>     verify your solution
+TEXT
+}
+
+die() {
+  echo "error: $*" >&2
+  exit 1
+}
+
+save() { echo "$2" >"$STATE/$name.$1"; }
+saved() { cat "$STATE/$name.$1"; }
+# add <file> <content> <message>
+add() {
+  printf '%s\n' "$2" >"$1"
+  git add "$1"
+  git commit -qm "$3"
+}
+remote() {
+  git remote add origin "git@server:$name.git"
+  # --mirror also deletes what a previous attempt left on the server.
+  git push -q --mirror origin
+  git fetch -q origin
+  git branch -q --set-upstream-to=origin/main main
+}
+need() {
+  local message=$1
+  shift
+  "$@" >/dev/null 2>&1 || die "$message"
+}
+clean() { [[ -z $(git status --porcelain) ]]; }
+published() { git ls-remote --exit-code origin refs/heads/main | cut -f1; }
+
+start_lost_commit() {
+  add app.txt "v1" "feat: first version"
+  add payment.txt "payment module" "feat: add payments"
+  git reset -q --hard HEAD~1
+  echo "Someone ran 'git reset --hard HEAD~1' and the payments commit disappeared. Recover it on main."
+}
+check_lost_commit() {
+  need "payment.txt is not in main" git cat-file -e main:payment.txt
+  need "the first version must still be in main" git cat-file -e main:app.txt
+}
+
+start_deleted_branch() {
+  add app.txt "v1" "feat: first version"
+  git switch -qc feature
+  add one.txt 1 "feat: step one"
+  add two.txt 2 "feat: step two"
+  save tip "$(git rev-parse HEAD)"
+  git switch -q main
+  git branch -qD feature
+  echo "The 'feature' branch was deleted without merging. Restore it with its two commits."
+}
+check_deleted_branch() {
+  need "the feature branch does not exist" git rev-parse -q --verify refs/heads/feature
+  need "feature does not point to its last commit" test "$(git rev-parse feature)" = "$(saved tip)"
+}
+
+start_wrong_branch() {
+  add app.txt "v1" "feat: first version"
+  remote
+  save base "$(git rev-parse HEAD)"
+  add one.txt 1 "feat: step one"
+  add two.txt 2 "feat: step two"
+  save tree "$(git rev-parse 'HEAD^{tree}')"
+  echo "You made two commits on main by mistake, and did not push them. Move them to a 'feature' branch and leave main like origin/main."
+}
+check_wrong_branch() {
+  need "main must be equal to the first commit" test "$(git rev-parse main)" = "$(saved base)"
+  need "the feature branch does not exist" git rev-parse -q --verify refs/heads/feature
+  need "feature must have both commits" test "$(git rev-list --count main..feature)" = 2
+  need "feature does not have the expected files" test "$(git rev-parse 'feature^{tree}')" = "$(saved tree)"
+  need "the published main must not change" test "$(published)" = "$(saved base)"
+}
+
+start_conflict() {
+  add config.ini $'timeout=30\nretries=3' "feat: add configuration"
+  git switch -qc feature
+  add config.ini $'timeout=30\nretries=5' "fix: retry more times"
+  git switch -q main
+  add config.ini $'timeout=60\nretries=3' "fix: wait longer"
+  git merge -q feature >/dev/null 2>&1 || true
+  echo "A merge stopped with a conflict in config.ini. Finish it keeping both changes."
+}
+check_conflict() {
+  need "there are pending changes" clean
+  need "the merge is not finished" test ! -e .git/MERGE_HEAD
+  need "feature is not merged into main" git merge-base --is-ancestor feature main
+  need "config.ini must have timeout=60 and retries=5" \
+    test "$(git show main:config.ini)" = $'timeout=60\nretries=5'
+}
+
+start_diverged() {
+  add app.txt "v1" "feat: first version"
+  remote
+  # The colleague's commit is created here and only kept on the server.
+  add theirs.txt 1 "feat: change from a colleague"
+  git push -q origin main
+  save theirs "$(git rev-parse HEAD)"
+  git reset -q --hard HEAD~1
+  git update-ref refs/remotes/origin/main HEAD
+  add ours.txt 1 "feat: your change"
+  echo "A colleague pushed first and 'git push' is rejected. Publish your commit without losing theirs."
+}
+check_diverged() {
+  git fetch -q origin
+  need "your colleague's commit was lost" git merge-base --is-ancestor "$(saved theirs)" origin/main
+  need "your change is not published" git cat-file -e origin/main:ours.txt
+}
+
+start_bisect() {
+  local i
+  cat >check.sh <<'SH'
+#!/bin/sh
+[ "$(cat value)" -lt 100 ]
+SH
+  chmod +x check.sh
+  echo 0 >value
+  git add .
+  git commit -qm "feat: initial version"
+  for i in $(seq 40); do
+    if ((i >= 27)); then echo $((100 + i)) >value; else echo "$i" >value; fi
+    git commit -qam "chore: change $i"
+    if ((i == 27)); then save culprit "$(git rev-parse HEAD)"; fi
+  done
+  echo "./check.sh fails on main and passed on the first commit. Find the commit that broke it and tag it as 'culprit'."
+}
+check_bisect() {
+  need "the culprit tag does not exist" git rev-parse -q --verify refs/tags/culprit
+  need "that is not the commit that broke it" test "$(git rev-parse 'culprit^{commit}')" = "$(saved culprit)"
+  need "finish with 'git bisect reset'" test ! -e .git/BISECT_START
+}
+
+start_revert() {
+  add app.txt "works" "feat: first version"
+  add app.txt "broken" "feat: faulty change"
+  add other.txt "useful" "feat: useful change"
+  remote
+  save tip "$(git rev-parse HEAD)"
+  echo "A faulty change to app.txt is already published. Undo it without rewriting history and publish the fix."
+}
+check_revert() {
+  git fetch -q origin
+  need "published history was rewritten" git merge-base --is-ancestor "$(saved tip)" origin/main
+  need "app.txt is still broken in origin/main" test "$(git show origin/main:app.txt)" = works
+  need "the useful change was lost" git cat-file -e origin/main:other.txt
+}
+
+start_secret() {
+  add app.py "print('hello')" "feat: first version"
+  add .env "TOKEN=$TOKEN" "feat: add configuration"
+  git tag v1.0.0
+  git switch -qc feature
+  add feature.py "print('feature')" "feat: add feature"
+  git switch -q main
+  git rm -q .env
+  git commit -qm "fix: remove configuration"
+  add docs.md "manual" "docs: add manual"
+  remote
+  echo "A token was published in .env. Deleting the file did not remove it from history. Clean every branch and tag, also on the server."
+}
+check_secret() {
+  local mirror ref
+  mirror=$(mktemp -d)/copy.git
+  git clone -q --mirror "git@server:$name.git" "$mirror"
+  for ref in refs/heads/main refs/heads/feature refs/tags/v1.0.0; do
+    need "$ref is missing on the server" git -C "$mirror" rev-parse -q --verify "$ref"
+  done
+  need "other files were lost" git -C "$mirror" cat-file -e main:docs.md
+  need "other files were lost" git -C "$mirror" cat-file -e feature:feature.py
+  # The whole output is read: 'grep -q' would stop git halfway and pipefail would hide a match.
+  if git -C "$mirror" log --all -p | grep "$TOKEN" >/dev/null; then die "the token is still on the server"; fi
+  if git log --all --reflog -p | grep "$TOKEN" >/dev/null; then die "the token is still in your copy"; fi
+}
+
+start_signing() {
+  add app.txt "v1" "feat: unsigned commit"
+  echo "Configure Git to sign with your SSH key, and make a commit that 'git verify-commit HEAD' accepts."
+}
+check_signing() {
+  need "you need a new commit" test "$(git rev-list --count HEAD)" -ge 2
+  need "git does not accept the signature of HEAD" git verify-commit HEAD
+}
+
+main() {
+  local command=${1:-help}
+  name=${2:-}
+  if [[ $command == list ]]; then
+    printf '%s\n' "${NAMES[@]}"
+    return
+  fi
+  if [[ ! $command =~ ^(start|restart|check)$ ]]; then
+    usage
+    [[ $command == help ]]
+    return
+  fi
+  [[ " ${NAMES[*]} " == *" $name "* && $name =~ ^[a-z-]+$ ]] || die "unknown scenario. Run: scenario list"
+
+  mkdir -p "$STATE" "$WORK"
+  local folder="$WORK/$name"
+  if [[ $command == check ]]; then
+    [[ -d $folder ]] || die "run first: scenario start $name"
+    cd "$folder"
+    "check_${name//-/_}"
+    echo "Solved: $name"
+    return
+  fi
+  if [[ $command == start && -e $folder ]]; then
+    die "$folder already exists. 'scenario restart $name' deletes it"
+  fi
+  # ':?' stops the script instead of deleting something else if a variable is empty.
+  rm -rf "${WORK:?}/${name:?}"
+  rm -f "${STATE:?}/${name:?}".*
+  git init -q "$folder"
+  cd "$folder"
+  "start_${name//-/_}"
+  echo "Folder: $folder"
+}
+
+main "$@"

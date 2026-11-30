@@ -13,9 +13,9 @@ A practical DevOps handbook with labs you can run. The main behaviors of each la
 |---|---|---|---|
 | SSH | [Read](docs/en/02-ssh/README.md) | `./lab up ssh` | Complete |
 | Linux and shell | | `./lab up linux` | Lab ready, guide in progress |
-| Git | | | Next |
-| GitHub | | | Next |
-| Docker | | | Planned |
+| Git | [Read](docs/en/03-git/README.md) | `./lab up git` | Complete |
+| GitHub | [Read](docs/en/04-github/README.md) | `./lab up github` | Complete |
+| Docker | | | Next |
 | Kubernetes and Helm | | | Planned |
 | Prometheus and Grafana | | | Planned |
 | Logs and traces | | | Planned |
@@ -52,6 +52,7 @@ Each lab is an independent Compose project with its own network and volumes, and
 ├── lab                 lab launcher
 ├── docs/en, docs/es    the same pages in both languages
 ├── labs/               one folder per lab
+├── templates/          files ready to copy
 └── scripts/            documentation checks
 ```
 

@@ -22,9 +22,10 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-      - run: shellcheck -x lab labs/*.sh labs/*/*.sh
+      - run: shellcheck -x lab labs/*.sh labs/*/*.sh labs/git/scenario labs/github/exercise
       - run: docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12
-      - run: docker run --rm -v "$PWD:/repo:ro" -w /repo hadolint/hadolint:v2.14.0 hadolint labs/linux/Dockerfile labs/ssh/Dockerfile
+      - run: docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12 templates/github/ci.yml templates/github/release.yml
+      - run: docker run --rm -v "$PWD:/repo:ro" -w /repo hadolint/hadolint:v2.14.0 hadolint labs/*/Dockerfile
 
   labs:
     runs-on: ubuntu-24.04
@@ -32,7 +33,7 @@ jobs:
       fail-fast: false
       matrix:
         # Each lab must work on its own. An empty name starts the full stack.
-        lab: [linux, ssh, '']
+        lab: [linux, ssh, git, github, '']
     steps:
       - uses: actions/checkout@v7
       - run: ./lab up ${LAB:+"$LAB"}

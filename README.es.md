@@ -13,9 +13,9 @@ Un manual práctico de DevOps con laboratorios que puedes ejecutar. Los comporta
 |---|---|---|---|
 | SSH | [Leer](docs/es/02-ssh/README.md) | `./lab up ssh` | Completo |
 | Linux y shell | | `./lab up linux` | Laboratorio listo, guía en curso |
-| Git | | | Siguiente |
-| GitHub | | | Siguiente |
-| Docker | | | Planificado |
+| Git | [Leer](docs/es/03-git/README.md) | `./lab up git` | Completo |
+| GitHub | [Leer](docs/es/04-github/README.md) | `./lab up github` | Completo |
+| Docker | | | Siguiente |
 | Kubernetes y Helm | | | Planificado |
 | Prometheus y Grafana | | | Planificado |
 | Logs y trazas | | | Planificado |
@@ -52,6 +52,7 @@ Cada laboratorio es un proyecto de Compose independiente, con su propia red y vo
 ├── lab                 lanzador de laboratorios
 ├── docs/en, docs/es    las mismas páginas en ambos idiomas
 ├── labs/               una carpeta por laboratorio
+├── templates/          archivos listos para copiar
 └── scripts/            comprobaciones de la documentación
 ```
 

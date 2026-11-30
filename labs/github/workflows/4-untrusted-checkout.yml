@@ -1,0 +1,16 @@
+# It runs code from a fork, with the secrets of your repository.
+name: Preview
+on: pull_request_target
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - run: make preview
+        env:
+          TOKEN: ${{ secrets.PREVIEW_TOKEN }}

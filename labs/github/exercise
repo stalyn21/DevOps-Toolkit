@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Checks a workflow with actionlint (errors) and zizmor (security), without internet.
+set -euo pipefail
+
+if (($# != 1)) || [[ ! -f $1 ]]; then
+  echo "Usage: exercise <workflow.yml>" >&2
+  exit 2
+fi
+actionlint "$1"
+# The exit code of zizmor is 0 only when it finds nothing.
+zizmor --offline --no-progress "$1"
+echo "Solved: $(basename "$1")"

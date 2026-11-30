@@ -1,0 +1,19 @@
+services:
+  github:
+    build: .
+    hostname: github
+    init: true
+    network_mode: none
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 512m
+    pids_limit: 200
+    volumes:
+      - home:/home/dev
+    healthcheck:
+      test: ['CMD', 'test', '-f', '/tmp/ready']
+      interval: 1s
+      retries: 20
+
+volumes:
+  home:

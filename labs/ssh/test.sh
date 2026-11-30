@@ -39,6 +39,7 @@ cp id.pub /authorized/authorized_keys; chmod 600 /authorized/authorized_keys'
 
 SSH="ssh -F config"
 
+check "the real home is writable" on client test -w /home/dev/.ssh -a -w /home/dev/ca -a -w /authorized
 check "the key reaches the server through the bastion" run "$SSH -i id server hostname | grep -qx server"
 refuse "an unknown key is rejected" "Permission denied (publickey)" run "$SSH -i other server true"
 refuse "passwords are disabled" "Permission denied (publickey)" \
