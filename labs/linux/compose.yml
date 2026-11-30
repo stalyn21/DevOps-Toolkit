@@ -1,0 +1,14 @@
+services:
+  linux:
+    build: .
+    hostname: linux
+    init: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 256m
+    pids_limit: 200
+    volumes:
+      - home:/home/dev
+
+volumes:
+  home:

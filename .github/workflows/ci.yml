@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 -m unittest discover -s scripts
+      - run: python3 scripts/check_docs.py
+        env:
+          FORBIDDEN_PATTERN: ${{ secrets.FORBIDDEN_PATTERN }}
+
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: shellcheck -x lab labs/*.sh labs/*/*.sh
+      - run: docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12
+      - run: docker run --rm -v "$PWD:/repo:ro" -w /repo hadolint/hadolint:v2.14.0 hadolint labs/linux/Dockerfile labs/ssh/Dockerfile
+
+  labs:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each lab must work on its own. An empty name starts the full stack.
+        lab: [linux, ssh, '']
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./lab up ${LAB:+"$LAB"}
+        env: { LAB: '${{ matrix.lab }}' }
+      - run: ./lab test ${LAB:+"$LAB"}
+        env: { LAB: '${{ matrix.lab }}' }
+      - run: ./lab reset
+        if: always()

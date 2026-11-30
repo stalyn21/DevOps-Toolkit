@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# Starts, tests and removes the labs. Each folder in labs/ with a compose.yml is a lab.
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+LABS="$ROOT/labs"
+PROJECT=${LAB_PROJECT:-toolkit}
+
+usage() {
+  cat <<'TEXT'
+Usage: ./lab <command> [lab...]
+
+  list               show the available labs and whether they are running
+  up [lab...]        start the given labs (all of them by default)
+  test [lab...]      run the checks of the given labs (the running ones by default)
+  down [lab...]      stop the given labs, keeping their data
+  reset [lab...]     stop the given labs and delete their data
+  shell <lab>        open a shell in the main container of a lab
+  logs <lab>         show the logs of a lab
+
+Examples: ./lab up            ./lab up linux            ./lab up linux ssh
+TEXT
+}
+
+die() {
+  echo "error: $*" >&2
+  exit 1
+}
+
+all_labs() {
+  local file
+  for file in "$LABS"/*/compose.yml; do
+    basename "$(dirname "$file")"
+  done
+}
+
+# Prints the requested labs, or every lab when none is given.
+select_labs() {
+  if (($# == 0)); then
+    all_labs
+    return
+  fi
+  local name
+  for name in "$@"; do
+    if [[ ! $name =~ ^[a-z][a-z0-9-]*$ || ! -f $LABS/$name/compose.yml ]]; then
+      die "unknown lab '$name'. Run ./lab list"
+    fi
+    echo "$name"
+  done
+}
+
+# Each lab is an independent Compose project, so none affects the others.
+compose() {
+  local lab=$1
+  shift
+  docker compose -p "$PROJECT-$lab" -f "$LABS/$lab/compose.yml" "$@"
+}
+
+main_service() {
+  compose "$1" config --services | grep -qx client && echo client || echo "$1"
+}
+
+is_running() {
+  [[ -n $(compose "$1" ps -q --status running) ]]
+}
+
+require_docker() {
+  docker info >/dev/null 2>&1 || die "Docker is not running or you cannot access it"
+}
+
+main() {
+  local command=${1:-help}
+  (($# > 0)) && shift
+  local labs lab selected failed=0 tested=0 named=$#
+
+  case $command in
+    help | -h | --help)
+      usage
+      return
+      ;;
+    list | up | test | down | reset | shell | logs) ;;
+    *)
+      usage >&2
+      die "unknown command '$command'"
+      ;;
+  esac
+  if [[ $command == shell || $command == logs ]] && (($# != 1)); then
+    die "'$command' needs exactly one lab"
+  fi
+
+  selected=$(select_labs "$@")
+  mapfile -t labs <<<"$selected"
+  require_docker
+
+  for lab in "${labs[@]}"; do
+    case $command in
+      list)
+        if is_running "$lab"; then
+          printf '%-14s running\n' "$lab"
+        else
+          printf '%-14s stopped\n' "$lab"
+        fi
+        ;;
+      up) compose "$lab" up -d --build --wait ;;
+      test)
+        if ! is_running "$lab"; then
+          ((named == 0)) || die "lab '$lab' is not running. Run ./lab up $lab"
+          continue
+        fi
+        tested=1
+        echo "== $lab"
+        LAB_COMPOSE_PROJECT="$PROJECT-$lab" bash "$LABS/$lab/test.sh" || failed=1
+        ;;
+      down) compose "$lab" down ;;
+      reset) compose "$lab" down -v ;;
+      shell) compose "$lab" exec "$(main_service "$lab")" bash ;;
+      logs) compose "$lab" logs ;;
+    esac
+  done
+  if [[ $command == test ]] && ((tested == 0)); then
+    die "no lab is running. Run ./lab up"
+  fi
+  return "$failed"
+}
+
+main "$@"

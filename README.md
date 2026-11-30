@@ -1,17 +1,70 @@
-# DevOps-Toolkit
+# DevOps Toolkit
 
-DevOps-Toolkit es un repositorio integral diseñado para servir como una guía práctica y de referencia para profesionales de DevOps y operaciones en la nube. Aquí encontrarás tutoriales, buenas prácticas, configuraciones, y ejemplos de despliegue para tecnologías clave como Docker, Kubernetes, Grafana, Prometheus, y más.
+[![CI](https://github.com/stalyn21/DevOps-Toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/stalyn21/DevOps-Toolkit/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Este repositorio tiene como objetivo facilitar el aprendizaje, la implementación y la gestión eficiente de servicios y herramientas modernas, proporcionando:
+**[Versión en español](README.es.md)**
 
-- Guías detalladas para configurar y desplegar servicios.
-- Tutoriales para inspeccionar, monitorear y solucionar problemas en entornos productivos.
-- Buenas prácticas para optimizar el uso de tecnologías Cloud Native y DevOps.
-- Ejemplos prácticos y plantillas reutilizables para acelerar el desarrollo y las operaciones.
+A practical DevOps handbook with labs you can run. The main behaviors of each lab are checked automatically.
 
-> [!IMPORTANT]
-> DevOps-Toolkit es ideal tanto para principiantes que buscan aprender desde cero como para expertos que necesitan una referencia rápida y confiable.
+## Topics
 
-## Contenido
-- [Git y Githuub](./Git_and_Github/git_and_github.md)
-- [Docker](./Docker/docker.md)
+| Topic | Guide | Lab | Status |
+|---|---|---|---|
+| SSH | [Read](docs/en/02-ssh/README.md) | `./lab up ssh` | Complete |
+| Linux and shell | | `./lab up linux` | Lab ready, guide in progress |
+| Git | | | Next |
+| GitHub | | | Next |
+| Docker | | | Planned |
+| Kubernetes and Helm | | | Planned |
+| Prometheus and Grafana | | | Planned |
+| Logs and traces | | | Planned |
+| Security and operations | | | Planned |
+
+Every guide has the same pages: concepts, architecture, commands, best practices, use cases, troubleshooting, security and lab.
+
+## Labs
+
+Requires Docker with Compose, and Bash. Start only what you want to practice, or everything:
+
+```bash
+./lab list
+./lab up ssh          # a single lab
+./lab up linux ssh    # several
+./lab up              # the full stack
+```
+
+Work with a lab:
+
+```bash
+./lab shell ssh       # open a shell inside
+./lab test ssh        # run its checks
+./lab logs ssh        # see what happened
+./lab down ssh        # stop it, keeping your work
+./lab reset ssh       # delete it, including your work
+```
+
+Each lab is an independent Compose project with its own network and volumes, and publishes no ports unless its guide says so.
+
+## Structure
+
+```
+├── lab                 lab launcher
+├── docs/en, docs/es    the same pages in both languages
+├── labs/               one folder per lab
+└── scripts/            documentation checks
+```
+
+## Quality checks
+
+```bash
+python3 scripts/check_docs.py
+python3 -m unittest discover -s scripts
+./lab test
+```
+
+Both languages must have the same pages, headings and commands, links must resolve and shell examples must parse.
+
+## License
+
+[MIT](LICENSE)

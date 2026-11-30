@@ -1,0 +1,64 @@
+# client ──(front)── bastion ──(back, internal)── server
+x-sshd: &sshd
+  build: .
+  image: toolkit-ssh
+  init: true
+  cap_drop: [ALL]
+  cap_add: [CHOWN, SETGID, SETUID, SYS_CHROOT]
+  security_opt: ['no-new-privileges:true']
+  mem_limit: 128m
+  pids_limit: 100
+  healthcheck:
+    test: ['CMD', 'nc', '-z', '127.0.0.1', '22']
+    interval: 2s
+    timeout: 2s
+    retries: 15
+
+services:
+  bastion:
+    <<: *sshd
+    hostname: bastion
+    environment: { ROLE: bastion }
+    networks: [front, back]
+    volumes:
+      - authorized:/authorized:ro
+      - bastion-hostkeys:/hostkeys
+    depends_on: [client]
+
+  server:
+    <<: *sshd
+    hostname: server
+    environment: { ROLE: server }
+    networks: [back]
+    volumes:
+      - authorized:/authorized:ro
+      - server-hostkeys:/hostkeys
+    depends_on: [client]
+
+  client:
+    build: .
+    image: toolkit-ssh
+    hostname: client
+    user: dev
+    working_dir: /home/dev
+    init: true
+    environment: { ROLE: client }
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 128m
+    pids_limit: 100
+    networks: [front]
+    volumes:
+      - authorized:/authorized
+      - home:/home/dev
+
+networks:
+  front:
+  back:
+    internal: true
+
+volumes:
+  authorized:
+  home:
+  bastion-hostkeys:
+  server-hostkeys:
