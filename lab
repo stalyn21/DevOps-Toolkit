@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Starts, tests and removes the labs. Each folder in labs/ with a compose.yml is a lab.
+# Starts, tests and removes the labs. A lab is a folder in labs/ with a compose.yml,
+# or with a "run" script if it needs something else.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -29,8 +30,9 @@ die() {
 
 all_labs() {
   local file
-  for file in "$LABS"/*/compose.yml; do
-    basename "$(dirname "$file")"
+  for file in "$LABS"/*/; do
+    file=${file%/}
+    if [[ -f $file/compose.yml || -x $file/run ]]; then basename "$file"; fi
   done
 }
 
@@ -42,7 +44,7 @@ select_labs() {
   fi
   local name
   for name in "$@"; do
-    if [[ ! $name =~ ^[a-z][a-z0-9-]*$ || ! -f $LABS/$name/compose.yml ]]; then
+    if [[ ! $name =~ ^[a-z][a-z0-9-]*$ || (! -f $LABS/$name/compose.yml && ! -x $LABS/$name/run) ]]; then
       die "unknown lab '$name'. Run ./lab list"
     fi
     echo "$name"
@@ -61,6 +63,10 @@ main_service() {
 }
 
 is_running() {
+  if [[ -x $LABS/$1/run ]]; then
+    "$LABS/$1/run" running
+    return
+  fi
   [[ -n $(compose "$1" ps -q --status running) ]]
 }
 
@@ -93,6 +99,10 @@ main() {
   require_docker
 
   for lab in "${labs[@]}"; do
+    if [[ -x $LABS/$lab/run && $command =~ ^(up|down|reset|shell|logs)$ ]]; then
+      "$LABS/$lab/run" "$command"
+      continue
+    fi
     case $command in
       list)
         if is_running "$lab"; then

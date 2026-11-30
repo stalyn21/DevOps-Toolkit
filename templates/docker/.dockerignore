@@ -1,0 +1,5 @@
+# Nothing enters the build unless it is listed here.
+*
+!requirements.txt
+!app
+**/__pycache__

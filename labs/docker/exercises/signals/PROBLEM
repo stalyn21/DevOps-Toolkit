@@ -1,0 +1,2 @@
+# 'docker stop' takes 10 seconds and the application does not close its connections.
+# app.sh handles SIGTERM correctly: find out why it does not receive it.

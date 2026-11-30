@@ -1,0 +1,56 @@
+services:
+  app:
+    build: .
+    environment:
+      DB_HOST: db
+      DB_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    ports:
+      - '127.0.0.1:8000:8000'
+    networks: [front, back]
+    depends_on:
+      db: { condition: service_healthy }
+    init: true
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 256m
+    cpus: 1
+    pids_limit: 200
+    restart: unless-stopped
+    logging: &logging
+      driver: local
+      options: { max-size: 10m, max-file: '3' }
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    networks: [back]
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      # TCP: the temporary server used during initialization does not listen there.
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    shm_size: 128m
+    mem_limit: 512m
+    stop_grace_period: 1m
+    restart: unless-stopped
+    logging: *logging
+
+networks:
+  front:
+  back:
+    internal: true
+
+volumes:
+  db-data:
+
+secrets:
+  db_password:
+    file: ./db_password.txt

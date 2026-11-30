@@ -1,0 +1,2 @@
+# The application never gets ready. Diagnose why and give it a reasonable limit.
+# It really needs its 64 MB cache: CACHE_MB must not change.

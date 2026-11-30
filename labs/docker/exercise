@@ -1,0 +1,209 @@
+#!/usr/bin/env bash
+# Copies an exercise to labs/docker/work and checks your solution.
+set -euo pipefail
+
+LAB=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+PREFIX=${DOCKER_LAB_PREFIX:-toolkit-docker}
+WORK=${DOCKER_LAB_WORK:-$LAB/work}
+TOKEN=build_token_7f31c9
+
+usage() {
+  cat <<'TEXT'
+Usage: ./labs/docker/exercise <command> [name]
+
+  list             show the exercises
+  start <name>     copy the exercise to labs/docker/work/<name>
+  restart <name>   discard your changes and copy it again
+  check <name>     verify your solution
+TEXT
+}
+
+die() {
+  echo "error: $*" >&2
+  exit 1
+}
+
+need() {
+  local message=$1
+  shift
+  "$@" >/dev/null 2>&1 || die "$message"
+}
+build() {
+  docker buildx build -q --load --label "toolkit.lab=$PROJECT" -t "$IMAGE" "$@" . >/dev/null ||
+    die "the image does not build"
+}
+run() { docker run --rm --label "toolkit.lab=$PROJECT" --network none "$@"; }
+dc() { docker compose -p "$PROJECT" "$@"; }
+up() { dc up -d --quiet-pull "$@" >/dev/null 2>&1; }
+container() { dc ps -aq "$1"; }
+inspect() { docker inspect -f "$2" "$(container "$1")"; }
+# Waits up to 30 seconds for a condition.
+eventually() {
+  local i
+  for ((i = 0; i < 60; i++)); do
+    if "$@" >/dev/null 2>&1; then return 0; fi
+    sleep 0.5
+  done
+  return 1
+}
+config() { dc config --format json | python3 -I -c "import json, sys; c = json.load(sys.stdin)['services']; sys.exit(not ($1))"; }
+
+check_big_image() {
+  build
+  need "the program must print 'hello'" test "$(run "$IMAGE")" = hello
+  local size
+  size=$(docker image inspect -f '{{.Size}}' "$IMAGE")
+  ((size < 30000000)) || die "the image is still too large: $((size / 1000000)) MB (limit: 30 MB)"
+  if run --entrypoint sh "$IMAGE" -c 'command -v gcc' >/dev/null 2>&1; then die "the final image still has the compiler"; fi
+}
+
+check_cache() {
+  local first second third
+  build
+  first=$(run "$IMAGE" cat /dependencies.id)
+  echo "# change $RANDOM" >>app.sh
+  build
+  second=$(run "$IMAGE" cat /dependencies.id)
+  sed -i '$d' app.sh
+  [[ $first == "$second" ]] || die "changing app.sh installs the dependencies again"
+  cp requirements.txt "$TMP/requirements.txt"
+  echo "extra-$RANDOM" >>requirements.txt
+  build
+  third=$(run "$IMAGE" cat /dependencies.id)
+  cp "$TMP/requirements.txt" requirements.txt
+  [[ $first != "$third" ]] || die "changing requirements.txt must install the dependencies again"
+  need "app.sh is not in the image" run "$IMAGE" test -x /app/app.sh
+}
+
+check_secret() {
+  echo "$TOKEN" >"$TMP/token"
+  # Both ways are offered: an ARG leaks the value, a secret does not.
+  build --no-cache --secret "id=token,src=$TMP/token" --build-arg "TOKEN=$TOKEN"
+  need "the download did not receive the token" run "$IMAGE" grep -qx downloaded /app/data
+  if docker history --no-trunc "$IMAGE" | grep "$TOKEN" >/dev/null; then die "the token is in the image history"; fi
+  docker save "$IMAGE" -o "$TMP/image.tar"
+  need "the image could not be analyzed" python3 -I "$LAB/search.py" "$TMP/image.tar" ""
+  if python3 -I "$LAB/search.py" "$TMP/image.tar" "$TOKEN"; then die "the token is in a layer"; fi
+}
+
+check_root() {
+  build
+  [[ $(run --entrypoint id "$IMAGE" -u) != 0 ]] || die "the container runs as root"
+  need "it does not work with a read-only file system and no capabilities" \
+    run --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges "$IMAGE"
+}
+
+check_signals() {
+  build
+  local id start
+  id=$(docker run -d --label "toolkit.lab=$PROJECT" --network none "$IMAGE")
+  need "the application does not start" eventually sh -c "docker logs $id | grep -q ready"
+  start=$SECONDS
+  docker stop -t 8 "$id" >/dev/null
+  ((SECONDS - start < 5)) || die "it does not react to SIGTERM: Docker had to kill it"
+  need "the application did not close in an orderly manner" sh -c "docker logs $id | grep -q 'connections closed'"
+}
+
+check_memory() {
+  need "compose.yml does not start" up
+  need "the application is not ready: look at its state and logs" eventually sh -c "docker logs $(container app) 2>&1 | grep -q ready"
+  local limit
+  limit=$(inspect app '{{.HostConfig.Memory}}')
+  ((limit > 0)) || die "removing the limit is not a solution: it could use all the memory of the machine"
+  ((limit <= 268435456)) || die "the limit is excessive: measure how much it really needs (maximum: 256 MiB)"
+  need "CACHE_MB must stay at 64" test "$(dc exec -T app printenv CACHE_MB)" = 64
+}
+
+check_startup() {
+  need "the database needs a healthcheck" config "c['db'].get('healthcheck', {}).get('test')"
+  need "the application must wait for a healthy database" \
+    config "c['app'].get('depends_on', {}).get('db', {}).get('condition') == 'service_healthy'"
+  need "compose.yml does not start" up
+  need "the application did not finish" eventually sh -c "test \$(docker inspect -f '{{.State.Status}}' $(container app)) = exited"
+  need "the application failed" test "$(inspect app '{{.State.ExitCode}}')" = 0
+  need "it only worked by restarting" test "$(inspect app '{{.RestartCount}}')" = 0
+}
+
+check_network() {
+  need "compose.yml does not start" up
+  need "api does not reach db:5432" eventually dc exec -T api nc -z -w 2 db 5432
+  need "web does not reach api:8080" eventually dc exec -T web nc -z -w 2 api 8080
+  if dc exec -T web nc -z -w 2 db 5432 >/dev/null 2>&1; then die "web must not reach the database"; fi
+  # The address is also tried, in case only the name is hidden.
+  local address
+  for address in $(inspect db '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}'); do
+    if dc exec -T web nc -z -w 2 "$address" 5432 >/dev/null 2>&1; then die "web must not reach the database"; fi
+  done
+  need "the database must not publish ports" config "not c['db'].get('ports')"
+  need "the host network removes the isolation" config "all(s.get('network_mode') != 'host' for s in c.values())"
+}
+
+check_data() {
+  local sql=(psql -qtA -h 127.0.0.1 -U postgres -c)
+  need "compose.yml does not start" up
+  need "the database does not start" eventually dc exec -T db "${sql[@]}" 'SELECT 1'
+  need "the database does not accept data" dc exec -T db "${sql[@]}" 'CREATE TABLE IF NOT EXISTS t (v int); INSERT INTO t VALUES (1)'
+  anonymous "$(container db)" >"$TMP/volumes"
+  dc down >/dev/null 2>&1
+  need "compose.yml does not start" up
+  need "the database does not start" eventually dc exec -T db "${sql[@]}" 'SELECT 1'
+  need "the data was lost when recreating the container" dc exec -T db "${sql[@]}" 'SELECT v FROM t'
+}
+
+# Volumes without a name that belong to a container of this exercise.
+anonymous() {
+  local volume
+  for volume in $(docker inspect -f '{{range .Mounts}}{{if eq .Type "volume"}}{{.Name}} {{end}}{{end}}' "$1"); do
+    if docker volume inspect -f '{{json .Labels}}' "$volume" | grep -q com.docker.volume.anonymous; then
+      echo "$volume"
+    fi
+  done
+}
+
+cleanup() {
+  # 'compose down' keeps them without an owner, so they are removed by their exact name.
+  if [[ -s ${TMP:-/nonexistent}/volumes ]]; then
+    xargs docker volume rm <"$TMP/volumes" >/dev/null 2>&1 || true
+  fi
+  "$LAB/run" clean "$name" || true
+  [[ -z ${TMP:-} ]] || rm -rf "${TMP:?}"
+}
+
+main() {
+  local command=${1:-help}
+  name=${2:-}
+  if [[ $command == list ]]; then
+    ls "$LAB/exercises"
+    return
+  fi
+  if [[ ! $command =~ ^(start|restart|check)$ ]]; then
+    usage
+    [[ $command == help ]]
+    return
+  fi
+  [[ $name =~ ^[a-z-]+$ && -d $LAB/exercises/$name ]] || die "unknown exercise. Run: ./labs/docker/exercise list"
+  [[ -d $WORK ]] || die "run first: ./lab up docker"
+
+  if [[ $command != check ]]; then
+    if [[ $command == start && -e $WORK/$name ]]; then
+      die "$WORK/$name already exists. 'restart' discards your changes"
+    fi
+    rm -rf "${WORK:?}/${name:?}"
+    cp -r "$LAB/exercises/$name" "$WORK/$name"
+    sed -n 's/^# //p' "$WORK/$name/PROBLEM"
+    echo "Folder: $WORK/$name"
+    return
+  fi
+
+  [[ -d $WORK/$name ]] || die "run first: ./labs/docker/exercise start $name"
+  PROJECT="$PREFIX-$name"
+  IMAGE="$PREFIX/$name"
+  TMP=$(mktemp -d)
+  trap cleanup EXIT
+  "$LAB/run" clean "$name"
+  cd "$WORK/$name"
+  "check_${name//-/_}"
+  echo "Solved: $name"
+}
+
+main "$@"

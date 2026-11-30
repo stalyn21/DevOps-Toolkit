@@ -1,0 +1,2 @@
+# The image of a tiny C program takes hundreds of MB, because it includes the compiler.
+# Reduce it below 30 MB, without gcc.

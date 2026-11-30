@@ -1,0 +1,2 @@
+# Each change in app.sh installs the dependencies again.
+# They should only be installed when requirements.txt changes.

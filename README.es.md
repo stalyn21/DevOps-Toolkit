@@ -15,7 +15,7 @@ Un manual práctico de DevOps con laboratorios que puedes ejecutar. Los comporta
 | Linux y shell | | `./lab up linux` | Laboratorio listo, guía en curso |
 | Git | [Leer](docs/es/03-git/README.md) | `./lab up git` | Completo |
 | GitHub | [Leer](docs/es/04-github/README.md) | `./lab up github` | Completo |
-| Docker | | | Siguiente |
+| Docker | [Leer](docs/es/05-docker/README.md) | `./lab up docker` | Completo |
 | Kubernetes y Helm | | | Planificado |
 | Prometheus y Grafana | | | Planificado |
 | Logs y trazas | | | Planificado |
@@ -44,7 +44,7 @@ Trabajar con un laboratorio:
 ./lab reset ssh       # eliminarlo, incluido tu trabajo
 ```
 
-Cada laboratorio es un proyecto de Compose independiente, con su propia red y volúmenes, y no publica puertos salvo que su guía lo indique.
+Cada laboratorio es independiente, con su propia red y volúmenes, y no publica puertos salvo que su guía lo indique. El de Docker es la excepción: sus ejercicios corren en tu propio Docker, con el prefijo `toolkit-docker`.
 
 ## Estructura
 

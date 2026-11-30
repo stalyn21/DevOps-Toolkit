@@ -1,0 +1,14 @@
+services:
+  app:
+    image: alpine:3.23
+    init: true
+    environment:
+      CACHE_MB: 64
+    # tail keeps a whole line in memory: here, the entire cache.
+    command:
+      - sh
+      - -c
+      - 'set -eo pipefail; head -c "$$((CACHE_MB * 1048576))" /dev/zero | tail -n 1 | wc -c; echo ready; sleep infinity'
+    mem_limit: 32m
+    mem_swappiness: 0
+    network_mode: none

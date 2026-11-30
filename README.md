@@ -15,7 +15,7 @@ A practical DevOps handbook with labs you can run. The main behaviors of each la
 | Linux and shell | | `./lab up linux` | Lab ready, guide in progress |
 | Git | [Read](docs/en/03-git/README.md) | `./lab up git` | Complete |
 | GitHub | [Read](docs/en/04-github/README.md) | `./lab up github` | Complete |
-| Docker | | | Next |
+| Docker | [Read](docs/en/05-docker/README.md) | `./lab up docker` | Complete |
 | Kubernetes and Helm | | | Planned |
 | Prometheus and Grafana | | | Planned |
 | Logs and traces | | | Planned |
@@ -44,7 +44,7 @@ Work with a lab:
 ./lab reset ssh       # delete it, including your work
 ```
 
-Each lab is an independent Compose project with its own network and volumes, and publishes no ports unless its guide says so.
+Each lab is independent, with its own network and volumes, and publishes no ports unless its guide says so. The Docker lab is the exception: its exercises run in your own Docker, with the prefix `toolkit-docker`.
 
 ## Structure
 

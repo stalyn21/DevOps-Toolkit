@@ -1,0 +1,2 @@
+# The application runs as root and writes inside its own folder.
+# It must run as another user, with a read-only file system and /tmp as the only writable folder.

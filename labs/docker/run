@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# This lab uses your own Docker. Everything it creates has the prefix "toolkit-docker",
+# and it only removes resources with that exact identity.
+set -euo pipefail
+
+LAB=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+PREFIX=${DOCKER_LAB_PREFIX:-toolkit-docker}
+WORK=${DOCKER_LAB_WORK:-$LAB/work}
+[[ $PREFIX =~ ^toolkit-docker[a-z0-9-]*$ ]] || { echo "error: invalid prefix" >&2; exit 1; }
+
+names() {
+  local folder
+  for folder in "$LAB"/exercises/*/; do basename "$folder"; done
+}
+
+# remove_resources <exercise> [volumes]
+remove_resources() {
+  local project="$PREFIX-$1" ids label
+  for label in "com.docker.compose.project=$project" "toolkit.lab=$project"; do
+    ids=$(docker ps -aq --filter "label=$label")
+    # -v only removes the anonymous volumes of these containers, never the named ones.
+    [[ -z $ids ]] || xargs docker rm -f -v <<<"$ids" >/dev/null
+    ids=$(docker network ls -q --filter "label=$label")
+    [[ -z $ids ]] || xargs docker network rm <<<"$ids" >/dev/null
+    if [[ ${2:-} == volumes ]]; then
+      ids=$(docker volume ls -q --filter "label=$label")
+      [[ -z $ids ]] || xargs docker volume rm <<<"$ids" >/dev/null
+    fi
+  done
+}
+
+case ${1:-} in
+  up)
+    docker buildx version >/dev/null 2>&1 || { echo "error: this lab needs docker buildx" >&2; exit 1; }
+    mkdir -p "$WORK"
+    echo "Ready. Run ./labs/docker/exercise list"
+    ;;
+  running) [[ -d $WORK ]] ;;
+  down)
+    while read -r name; do remove_resources "$name"; done < <(names)
+    ;;
+  reset)
+    while read -r name; do
+      remove_resources "$name" volumes
+      docker image rm -f "$PREFIX/$name" >/dev/null 2>&1 || true
+      rm -rf "${WORK:?}/${name:?}"
+    done < <(names)
+    # Only removes the folder if nothing else is inside.
+    [[ ! -d $WORK ]] || rmdir "$WORK"
+    ;;
+  clean) remove_resources "${2:?}" volumes ;;
+  shell | logs) echo "This lab runs in your own terminal: ./labs/docker/exercise list" ;;
+  *)
+    echo "Usage: ./lab up|test|down|reset docker" >&2
+    exit 1
+    ;;
+esac

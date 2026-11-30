@@ -1,0 +1,2 @@
+# The application starts before the database accepts connections, and fails.
+# Make it wait for the database, without restarts or sleeps.

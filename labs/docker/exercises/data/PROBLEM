@@ -1,0 +1,1 @@
+# Data disappears after 'docker compose down' and 'up'. Make it persistent.
