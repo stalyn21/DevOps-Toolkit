@@ -11,8 +11,8 @@ A practical DevOps handbook with labs you can run. The main behaviors of each la
 
 | Topic | Guide | Lab | Status |
 |---|---|---|---|
+| Linux and shell | [Read](docs/en/01-linux-shell/README.md) | `./lab up linux` | Complete |
 | SSH | [Read](docs/en/02-ssh/README.md) | `./lab up ssh` | Complete |
-| Linux and shell | | `./lab up linux` | Lab ready, guide in progress |
 | Git | [Read](docs/en/03-git/README.md) | `./lab up git` | Complete |
 | GitHub | [Read](docs/en/04-github/README.md) | `./lab up github` | Complete |
 | Docker | [Read](docs/en/05-docker/README.md) | `./lab up docker` | Complete |

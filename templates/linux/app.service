@@ -1,0 +1,60 @@
+# /etc/systemd/system/app.service
+[Unit]
+Description=Example application
+Wants=network-online.target
+After=network-online.target
+# After 5 failures in 5 minutes it stops trying, and the unit is marked as failed.
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=exec
+ExecStart=/opt/app/bin/app
+EnvironmentFile=-/etc/app/app.env
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+
+# Identity: a temporary user. Only /var/lib/app is writable.
+DynamicUser=yes
+StateDirectory=app
+# Secrets are read from $CREDENTIALS_DIRECTORY/token, not from the environment:
+# LoadCredential=token:/etc/app/token
+
+# Limits
+MemoryHigh=384M
+MemoryMax=512M
+TasksMax=256
+LimitNOFILE=65536
+
+# Isolation
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+PrivateDevices=yes
+PrivateTmp=yes
+PrivateUsers=yes
+ProcSubset=pid
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHome=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectProc=invisible
+ProtectSystem=strict
+RemoveIPC=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

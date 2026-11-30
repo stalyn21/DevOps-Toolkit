@@ -1,0 +1,291 @@
+#!/usr/bin/env bash
+# Creates broken systems and checks whether you repaired them.
+set -euo pipefail
+
+WORK=~/work
+STATE=~/.scenario
+SOURCE=/opt/scenarios
+NAMES=(disk-full deleted-file inodes port zombie memory cpu dns permissions script cron logs)
+
+usage() {
+  cat <<'TEXT'
+Usage: scenario <command> [name]
+
+  list             show the scenarios
+  start <name>     create ~/work/<name>
+  restart <name>   delete your work in that scenario and create it again
+  check <name>     verify your solution
+  stop <name>      stop the processes of that scenario
+TEXT
+}
+
+die() {
+  echo "error: $*" >&2
+  exit 1
+}
+
+save() { echo "$2" >"$STATE/$name.$1"; }
+saved() { cat "$STATE/$name.$1"; }
+need() {
+  local message=$1
+  shift
+  "$@" >/dev/null 2>&1 || die "$message"
+}
+percent() { df --output=pcent "$1" | tr -dc 0-9; }
+inodes() { df --output=ipcent "$1" | tr -dc 0-9; }
+digest() { find "$@" -type f -exec sha256sum {} + | sort | sha256sum; }
+fill() { head -c 64M /dev/zero >"$1" 2>/dev/null || true; }
+background() { # background <file with the PID> <argument...>
+  setsid python3 "$PWD/$program" "${@:2}" >/dev/null 2>&1 </dev/null &
+  save "$1" $!
+}
+alive() { grep -qF "$PWD/$program" "/proc/$(saved "$1")/cmdline"; }
+answers() { [[ $(curl -fsS --max-time 3 "http://127.0.0.1:$1/") == "$2" ]]; }
+stop_processes() {
+  local pattern="^(python3|dnsmasq) .*$WORK/$name/"
+  pkill -KILL -f "$pattern" || true
+  for _ in {1..30}; do
+    pgrep -f "$pattern" >/dev/null || return 0
+    sleep 0.1
+  done
+  die "some processes of $name do not stop"
+}
+
+start_disk_full() {
+  find /mnt/disk -mindepth 1 -delete
+  mkdir -p /mnt/disk/db /mnt/disk/logs/.archive
+  head -c 2M /dev/urandom >/mnt/disk/db/data.db
+  echo "current log" >/mnt/disk/logs/app.log
+  save keep "$(digest /mnt/disk/db /mnt/disk/logs/app.log)"
+  fill /mnt/disk/logs/.archive/app.log.1
+}
+check_disk_full() {
+  need "/mnt/disk is still too full" test "$(percent /mnt/disk)" -lt 50
+  need "the database or the current log changed" \
+    test "$(digest /mnt/disk/db /mnt/disk/logs/app.log)" = "$(saved keep)"
+}
+
+start_deleted_file() {
+  rm -f /mnt/logs/app.log
+  ./service start
+  fill /mnt/logs/app.log
+  rm /mnt/logs/app.log
+}
+check_deleted_file() {
+  need "/mnt/logs is still too full" test "$(percent /mnt/logs)" -lt 50
+  need "the service does not answer on port 8091" answers 8091 ok
+}
+
+start_inodes() {
+  find /mnt/spool -mindepth 1 -delete
+  mkdir -p /mnt/spool/mail /mnt/spool/sessions
+  local i
+  for i in {1..20}; do echo "message $i" >"/mnt/spool/mail/$i"; done
+  save keep "$(digest /mnt/spool/mail)"
+  for i in {1..5000}; do : >"/mnt/spool/sessions/$i" || break; done 2>/dev/null
+}
+check_inodes() {
+  need "/mnt/spool still has too many files" test "$(inodes /mnt/spool)" -lt 20
+  need "some mail was lost or changed" test "$(digest /mnt/spool/mail)" = "$(saved keep)"
+}
+
+start_port() {
+  background old "version 1" 8080
+  background other other 8081
+  sleep 0.7
+}
+check_port() {
+  need "version 2 does not answer on port 8080" answers 8080 "version 2"
+  need "the service on port 8081 was touched" alive other
+  need "the service on port 8081 does not answer" answers 8081 other
+  need "the service is not running. Use ./service start" ./service status
+}
+
+start_zombie() {
+  ./service start
+  sleep 1
+}
+check_zombie() {
+  need "the worker is not running" ./service status
+  local before pid
+  pid=$(<.pid)
+  # More jobs than the limit of the worker are waited for.
+  before=$(wc -l <jobs.log)
+  for _ in {1..20}; do
+    sleep 1
+    (($(wc -l <jobs.log) < before + 40)) || break
+  done
+  need "the worker does not process jobs, or stops" test "$(wc -l <jobs.log)" -ge $((before + 40))
+  need "the worker still leaves zombies" test "$(pgrep --count --parent "$pid" --runstates Z)" -le 1
+}
+
+start_workers() {
+  local guilty=$((RANDOM % 3 + 1)) i
+  save guilty "$guilty"
+  for i in 1 2 3; do
+    background "$i" "$i" "$( ((i == guilty)) && echo yes || echo no)"
+  done
+  sleep 1
+}
+check_workers() {
+  local i
+  for i in 1 2 3; do
+    if [[ $i == "$(saved guilty)" ]]; then
+      ! alive "$i" 2>/dev/null || die "the faulty worker is still running"
+    else
+      need "a healthy worker was stopped" alive "$i"
+    fi
+  done
+}
+start_memory() { start_workers; }
+check_memory() { check_workers; }
+start_cpu() { start_workers; }
+check_cpu() {
+  check_workers
+  need "the worker could not save its state" jq -e ".worker == \"$(saved guilty)\"" state.json
+}
+
+start_dns() { ./service start; }
+check_dns() {
+  query() { dig +short +time=2 +tries=1 @127.0.0.1 -p 5353 "$@"; }
+  need "the DNS server is not running" ./service status
+  need "backend.lab.test is not 10.20.0.15" test "$(query backend.lab.test)" = 10.20.0.15
+  need "api.lab.test is not an alias of backend.lab.test" \
+    test "$(query api.lab.test)" = $'backend.lab.test.\n10.20.0.15'
+  need "www.lab.test is broken" test "$(query www.lab.test)" = 10.20.0.10
+}
+
+start_permissions() {
+  chmod 644 app/run.sh app/config/key.pem app/data/status
+  chmod 600 app/config
+  chmod 777 app/data
+}
+check_permissions() {
+  need "app/run.sh fails" app/run.sh
+  need "app/run.sh did not start the application" grep -qx started app/data/status
+  need "something is writable by everyone" test -z "$(find app -perm /o+w)"
+  need "the key can be read by others" test -z "$(find app/config/key.pem -perm /077)"
+}
+
+start_script() { chmod +x backup.sh; }
+check_script() {
+  local dir
+  dir=$(mktemp -d)
+  # shellcheck disable=SC2064 # the folder is known now
+  trap "chmod -R u+rwX '$dir'; rm -rf '${dir:?}'" EXIT
+  mkdir -p "$dir/my source/sub" "$dir/my backups"
+  echo one >"$dir/my source/a file"
+  echo two >"$dir/my source/sub/two"
+  echo hidden >"$dir/my source/.hidden"
+  local backup="$dir/my backups/b.tar.gz" before
+  need "it fails with a valid folder, or with spaces" ./backup.sh "$dir/my source" "$backup"
+  mkdir "$dir/out"
+  need "the backup is not a valid tar.gz" tar xzf "$backup" -C "$dir/out"
+  for file in "a file" two .hidden; do
+    need "the backup does not include '$file'" test -n "$(find "$dir/out" -name "$file" -type f)"
+  done
+  before=$(digest "$dir/my backups")
+  chmod 000 "$dir/my source/a file"
+  if ./backup.sh "$dir/my source" "$backup" >/dev/null 2>&1; then
+    die "it returns success when a file cannot be read"
+  fi
+  need "a failure changed the previous backup or left files" test "$(digest "$dir/my backups")" = "$before"
+  if ./backup.sh "$dir/missing" "$backup" >/dev/null 2>&1; then
+    die "it returns success when the source does not exist"
+  fi
+  need "a failure changed the previous backup or left files" test "$(digest "$dir/my backups")" = "$before"
+  if ./backup.sh >/dev/null 2>&1; then die "it returns success without arguments"; fi
+}
+
+start_cron() { chmod +x report.sh like-cron tools/total; }
+check_cron() {
+  local number=$((RANDOM + 100)) original
+  original=$(mktemp)
+  cp data.csv "$original"
+  # shellcheck disable=SC2064 # the file is known now
+  trap "cp '$original' '$PWD/data.csv'; rm -f '$original'" EXIT
+  printf 'ana,%s\nluis,1\n' "$number" >data.csv
+  rm -f out/report.txt
+  # The original like-cron is used, in case yours was changed.
+  cp "$SOURCE/cron/like-cron" .like-cron
+  chmod +x .like-cron
+  need "report.sh fails from cron" ./.like-cron
+  rm .like-cron
+  need "out/report.txt does not have the total of data.csv" \
+    test "$(cat out/report.txt)" = "$((number + 1))"
+}
+
+start_logs() {
+  local guilty=$((RANDOM % 200 + 20))
+  save answer "203.0.113.$guilty"
+  # Other addresses make more requests, or have sizes and paths that look like a 5xx.
+  awk -v guilty="203.0.113.$guilty" 'BEGIN {
+    for (i = 1; i <= 6000; i++) {
+      ip = "198.51.100." (i % 40 + 1); status = 200; path = "/item/" i; size = 900 + i % 300
+      if (i % 5 == 0) { ip = "192.0.2.10"; path = "/500"; size = 503 }
+      if (i % 60 == 0) { ip = "192.0.2.20"; status = 404 }
+      if (i % 40 == 1) { ip = guilty; status = (i % 80 == 1) ? 502 : 500 }
+      if (i % 200 == 7) { ip = "198.51.100.8"; status = 503 }
+      printf "%s - - [12/Mar/2026:10:%02d:%02d +0000] \"GET %s HTTP/1.1\" %d %d\n", ip, (i / 100) % 60, i % 60, path, status, size
+    }
+  }' >access.log
+}
+check_logs() {
+  need "answer.txt does not exist" test -f answer.txt
+  need "that is not the address" test "$(tr -d '[:space:]' <answer.txt)" = "$(saved answer)"
+}
+
+main() {
+  local command=${1:-help}
+  name=${2:-}
+  if [[ $command == list ]]; then
+    for name in "${NAMES[@]}"; do printf '%-14s %s\n' "$name" "$(<"$SOURCE/$name/PROBLEM")"; done
+    return
+  fi
+  if [[ ! $command =~ ^(start|restart|check|stop)$ ]]; then
+    usage
+    [[ $command == help ]]
+    return
+  fi
+  [[ $name =~ ^[a-z-]+$ && " ${NAMES[*]} " == *" $name "* ]] || die "unknown scenario. Run: scenario list"
+
+  mkdir -p "$STATE" "$WORK"
+  local folder="$WORK/$name"
+  case $name in
+    port) program=app.py ;;
+    *) program=worker.py ;;
+  esac
+
+  if [[ $command == stop ]]; then
+    stop_processes
+    return
+  fi
+  if [[ $command == check ]]; then
+    [[ -d $folder ]] || die "run first: scenario start $name"
+    cd "$folder"
+    "check_${name//-/_}"
+    echo "Solved: $name"
+    return
+  fi
+  if [[ $command == start && -e $folder ]]; then
+    die "$folder already exists. 'scenario restart $name' deletes it"
+  fi
+  stop_processes
+  # ':?' stops the script instead of deleting something else if a variable is empty.
+  if [[ -d $folder ]]; then
+    chmod -R u+rwX "$folder"
+    rm -rf "${WORK:?}/${name:?}"
+  fi
+  rm -f "${STATE:?}/${name:?}".*
+  cp -r "$SOURCE/$name" "$folder"
+  rm "$folder/PROBLEM"
+  cd "$folder"
+  if compgen -G '*.py' >/dev/null || [[ -f dnsmasq.conf ]]; then
+    if [[ ! $name =~ ^(memory|cpu)$ ]]; then cp "$SOURCE/service" service; fi
+  fi
+  "start_${name//-/_}" >/dev/null
+  cat "$SOURCE/$name/PROBLEM"
+  echo "Folder: $folder"
+}
+
+main "$@"

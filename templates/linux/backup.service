@@ -1,0 +1,15 @@
+# /etc/systemd/system/backup.service, started by backup.timer
+[Unit]
+Description=Example backup
+
+[Service]
+Type=oneshot
+ExecStart=/opt/app/bin/backup
+DynamicUser=yes
+StateDirectory=backup
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+TimeoutStartSec=1h

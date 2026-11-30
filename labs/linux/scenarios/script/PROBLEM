@@ -1,0 +1,1 @@
+./backup.sh SOURCE FILE.tar.gz says it finished even when it fails, and breaks with spaces. Make it safe: if it fails it must return an error, keep the previous backup and leave no partial files.

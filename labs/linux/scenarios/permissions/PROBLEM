@@ -1,0 +1,1 @@
+app/run.sh does not work. Fix it with the minimum permissions: the key is private, and nothing is writable by everyone.

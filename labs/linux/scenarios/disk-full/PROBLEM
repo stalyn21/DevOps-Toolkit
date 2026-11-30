@@ -1,0 +1,1 @@
+/mnt/disk is full. Bring it below 50% without touching the database (db/) or the current log (logs/app.log).

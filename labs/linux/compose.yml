@@ -3,12 +3,19 @@ services:
     build: .
     hostname: linux
     init: true
+    stop_grace_period: 2s
     cap_drop: [ALL]
     security_opt: ['no-new-privileges:true']
+    cpus: 1
     mem_limit: 256m
     pids_limit: 200
     volumes:
       - home:/home/dev
+    # Small disks in memory, so filling them does not fill yours.
+    tmpfs:
+      - /mnt/disk:size=16m,uid=1000,gid=1000,mode=755
+      - /mnt/logs:size=16m,uid=1000,gid=1000,mode=755
+      - /mnt/spool:size=8m,nr_inodes=2000,uid=1000,gid=1000,mode=755
 
 volumes:
   home:

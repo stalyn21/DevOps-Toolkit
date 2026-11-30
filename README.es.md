@@ -11,8 +11,8 @@ Un manual práctico de DevOps con laboratorios que puedes ejecutar. Los comporta
 
 | Tema | Guía | Laboratorio | Estado |
 |---|---|---|---|
+| Linux y shell | [Leer](docs/es/01-linux-shell/README.md) | `./lab up linux` | Completo |
 | SSH | [Leer](docs/es/02-ssh/README.md) | `./lab up ssh` | Completo |
-| Linux y shell | | `./lab up linux` | Laboratorio listo, guía en curso |
 | Git | [Leer](docs/es/03-git/README.md) | `./lab up git` | Completo |
 | GitHub | [Leer](docs/es/04-github/README.md) | `./lab up github` | Completo |
 | Docker | [Leer](docs/es/05-docker/README.md) | `./lab up docker` | Completo |

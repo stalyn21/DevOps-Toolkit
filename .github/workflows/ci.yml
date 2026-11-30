@@ -22,10 +22,16 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-      - run: shellcheck -x lab labs/*.sh labs/*/*.sh labs/git/scenario labs/github/exercise labs/docker/run labs/docker/exercise
+      - run: shellcheck -x lab labs/*.sh labs/*/*.sh labs/git/scenario labs/linux/scenario labs/linux/scenarios/service labs/linux/scenarios/cron/like-cron templates/linux/script.sh labs/github/exercise labs/docker/run labs/docker/exercise
       - run: docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12
       - run: docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12 templates/github/ci.yml templates/github/release.yml
       - run: docker run --rm -v "$PWD:/repo:ro" -w /repo hadolint/hadolint:v2.14.0 hadolint labs/*/Dockerfile templates/docker/Dockerfile
+
+  linux-templates:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash templates/linux/test.sh
 
   labs:
     runs-on: ubuntu-24.04

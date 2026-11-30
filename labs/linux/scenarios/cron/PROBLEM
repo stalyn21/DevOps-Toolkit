@@ -1,0 +1,1 @@
+./report.sh works in your terminal and fails from cron. Reproduce it with ./like-cron and fix it.

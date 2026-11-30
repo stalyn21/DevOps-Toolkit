@@ -1,0 +1,1 @@
+The worker leaves zombies behind and stops after 30 jobs. Fix worker.py and leave it running.

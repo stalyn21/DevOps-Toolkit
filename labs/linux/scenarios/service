@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Starts and stops the process of a scenario, as a service manager would.
+set -euo pipefail
+folder=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+cd "$folder"
+
+if [[ -f dnsmasq.conf ]]; then
+  command=(dnsmasq --keep-in-foreground --conf-file="$folder/dnsmasq.conf" --addn-hosts="$folder/hosts" --pid-file)
+else
+  program=(*.py)
+  command=(python3 "$folder/${program[0]}")
+fi
+
+running() {
+  [[ -s .pid ]] && grep -qF "$folder/" "/proc/$(<.pid)/cmdline" 2>/dev/null
+}
+
+start() {
+  if running; then
+    echo "already running"
+    return
+  fi
+  setsid "${command[@]}" >>service.log 2>&1 </dev/null &
+  echo $! >.pid
+  sleep 0.7
+  if ! running; then
+    tail -n 1 service.log >&2
+    return 1
+  fi
+  echo "running with PID $(<.pid)"
+}
+
+stop() {
+  running || return 0
+  kill "$(<.pid)"
+  for _ in {1..30}; do
+    running || return 0
+    sleep 0.1
+  done
+  echo "it does not stop" >&2
+  return 1
+}
+
+case ${1:-} in
+  start) start ;;
+  stop) stop ;;
+  restart)
+    stop
+    start
+    ;;
+  status)
+    running || { echo stopped; exit 3; }
+    echo "running with PID $(<.pid)"
+    ;;
+  *)
+    echo "Usage: ./service start|stop|restart|status" >&2
+    exit 2
+    ;;
+esac

@@ -1,0 +1,2 @@
+#!/bin/sh
+exec awk -F, '{ sum += $2 } END { print sum }'

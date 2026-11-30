@@ -1,0 +1,13 @@
+# /etc/systemd/system/backup.timer
+[Unit]
+Description=Daily example backup
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+# Runs when the machine starts, if it was off at that time.
+Persistent=true
+# Avoids every server starting at the same second.
+RandomizedDelaySec=10m
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Runs report.sh as cron would: from another folder and with a minimal environment.
+folder=$(cd "$(dirname "$0")" && pwd)
+cd / && exec env -i HOME="$HOME" LOGNAME=dev SHELL=/bin/sh PATH=/usr/bin:/bin sh -c "'$folder/report.sh'"

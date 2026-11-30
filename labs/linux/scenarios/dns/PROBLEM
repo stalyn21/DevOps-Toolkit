@@ -1,0 +1,1 @@
+api.lab.test does not resolve on the local DNS server (127.0.0.1, port 5353). It must be an alias of backend.lab.test, 10.20.0.15. Do not break www.lab.test.

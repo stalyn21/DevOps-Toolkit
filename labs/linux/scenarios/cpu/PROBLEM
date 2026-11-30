@@ -1,0 +1,1 @@
+One of the three workers uses all the CPU. Stop only that one, letting it save its state in state.json.
