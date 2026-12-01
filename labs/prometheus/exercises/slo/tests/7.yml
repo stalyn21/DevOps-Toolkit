@@ -1,0 +1,13 @@
+# a drop of traffic to errors of less than 5 minutes must not fire
+rule_files: [rules.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - { series: 'shop_requests_total{job="shop", status="200"}', values: '0+1000x90 90700+700x3' }
+      - { series: 'shop_requests_total{job="shop", status="500"}', values: '0x90 300+300x3' }
+    promql_expr_test:
+      - expr: '(count(ALERTS{alertname="ShopBudget", alertstate="firing"}) > bool 0) or vector(0)'
+        eval_time: 92m
+        exp_samples:
+          - { labels: '{}', value: 0 }

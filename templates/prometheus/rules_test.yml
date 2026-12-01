@@ -1,0 +1,90 @@
+# promtool test rules rules_test.yml
+rule_files: [rules.yml]
+evaluation_interval: 1m
+
+tests:
+  - name: without errors the ratio is 0, and nothing fires
+    interval: 1m
+    input_series:
+      - { series: 'up{job="shop", instance="1"}', values: '1x400' }
+      - { series: 'shop_requests_total{job="shop", status="200"}', values: '0+600x400' }
+    promql_expr_test:
+      - expr: job:shop_errors:ratio_rate5m
+        eval_time: 30m
+        exp_samples: [{ labels: 'job:shop_errors:ratio_rate5m{job="shop"}', value: 0 }]
+      - expr: count(ALERTS{alertname!="Watchdog"}) or vector(0)
+        eval_time: 6h
+        exp_samples: [{ labels: '{}', value: 0 }]
+
+  - name: 2% of errors fires the fast alert, and ends when it recovers
+    interval: 1m
+    input_series:
+      - { series: 'up{job="shop", instance="1"}', values: '1x400' }
+      - { series: 'shop_requests_total{job="shop", status="200"}', values: '0+980x90 88200+1000x300' }
+      - { series: 'shop_requests_total{job="shop", status="500"}', values: '0+20x90 1800x300' }
+    alert_rule_test:
+      - alertname: ShopErrorBudgetFastBurn
+        eval_time: 80m
+        exp_alerts:
+          - exp_labels: { job: shop, severity: critical, team: shop }
+            exp_annotations:
+              summary: shop is using its error budget too fast
+              description: 2% of the requests failed in the last hour.
+              runbook_url: https://example.com/runbooks/shop-errors
+      - alertname: ShopErrorBudgetFastBurn
+        eval_time: 97m
+        exp_alerts: []
+
+  - name: a spike of five minutes does not page
+    interval: 1m
+    input_series:
+      - { series: 'up{job="shop", instance="1"}', values: '1x400' }
+      - { series: 'shop_requests_total{job="shop", status="200"}', values: '0+1000x120 120900+900x5' }
+      - { series: 'shop_requests_total{job="shop", status="500"}', values: '0x120 100+100x5' }
+    alert_rule_test:
+      - { alertname: ShopErrorBudgetFastBurn, eval_time: 125m, exp_alerts: [] }
+
+  - name: 0.8% of errors only fires the slow alert
+    interval: 1m
+    input_series:
+      - { series: 'up{job="shop", instance="1"}', values: '1x400' }
+      - { series: 'shop_requests_total{job="shop", status="200"}', values: '0+992x400' }
+      - { series: 'shop_requests_total{job="shop", status="500"}', values: '0+8x400' }
+    promql_expr_test:
+      - expr: sum by (alertname) (ALERTS{alertstate="firing", alertname!="Watchdog"})
+        eval_time: 6h30m
+        exp_samples: [{ labels: '{alertname="ShopErrorBudgetSlowBurn"}', value: 1 }]
+
+  - name: one instance down warns, all of them page
+    interval: 1m
+    input_series:
+      - { series: 'up{job="shop", instance="1"}', values: '1x10 0x30' }
+      - { series: 'up{job="shop", instance="2"}', values: '1x20 stale' }
+    promql_expr_test:
+      - expr: sum by (alertname) (ALERTS{alertstate="firing", alertname!="Watchdog"})
+        eval_time: 15m
+        exp_samples: [{ labels: '{alertname="ShopInstanceDown"}', value: 1 }]
+      - expr: sum by (alertname, job) (ALERTS{alertstate="firing", alertname="ShopDown"})
+        eval_time: 25m
+        exp_samples: [{ labels: '{alertname="ShopDown", job="shop"}', value: 1 }]
+
+  - name: the p95 joins the instances, and lasts ten minutes before warning
+    interval: 1m
+    input_series:
+      - { series: 'up{job="shop", instance="1"}', values: '1x60' }
+      - { series: 'shop_request_duration_seconds_bucket{job="shop", route="/a", instance="1", le="1"}', values: '0+100x60' }
+      - { series: 'shop_request_duration_seconds_bucket{job="shop", route="/a", instance="1", le="2"}', values: '0+100x60' }
+      - { series: 'shop_request_duration_seconds_bucket{job="shop", route="/a", instance="1", le="+Inf"}', values: '0+100x60' }
+      - { series: 'shop_request_duration_seconds_bucket{job="shop", route="/a", instance="2", le="1"}', values: '0x60' }
+      - { series: 'shop_request_duration_seconds_bucket{job="shop", route="/a", instance="2", le="2"}', values: '0+100x60' }
+      - { series: 'shop_request_duration_seconds_bucket{job="shop", route="/a", instance="2", le="+Inf"}', values: '0+100x60' }
+    promql_expr_test:
+      - expr: round(job_route:shop_latency_seconds:p95_5m, 0.01)
+        eval_time: 10m
+        exp_samples: [{ labels: '{job="shop", route="/a"}', value: 1.9 }]
+      - expr: count(ALERTS{alertname="ShopSlow", alertstate="firing"}) or vector(0)
+        eval_time: 8m
+        exp_samples: [{ labels: '{}', value: 0 }]
+      - expr: count(ALERTS{alertname="ShopSlow", alertstate="firing"}) or vector(0)
+        eval_time: 20m
+        exp_samples: [{ labels: '{}', value: 1 }]

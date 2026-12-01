@@ -1,0 +1,1 @@
+job:shop_requests:rate5m shows impossible peaks when an instance restarts. Fix rules.yml.

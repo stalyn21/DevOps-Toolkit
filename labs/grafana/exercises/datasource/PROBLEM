@@ -1,0 +1,1 @@
+Grafana cannot use the Prometheus 'metrics' (port 9090), scraped every 5 seconds. Fix datasource.json.

@@ -1,0 +1,17 @@
+# a 404 is not an error of the service, and each job has its own fraction
+rule_files: [rules.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - { series: 'shop_requests_total{job="shop", status="200"}', values: '0+50x20' }
+      - { series: 'shop_requests_total{job="shop", status="404"}', values: '0+25x20' }
+      - { series: 'shop_requests_total{job="shop", status="500"}', values: '0+25x20' }
+      - { series: 'shop_requests_total{job="other", status="200"}', values: '0+50x20' }
+      - { series: 'shop_requests_total{job="other", status="500"}', values: '0+50x20' }
+    promql_expr_test:
+      - expr: 'round(job:shop_errors:ratio5m, 0.001)'
+        eval_time: 10m
+        exp_samples:
+          - { labels: '{job="shop"}', value: 0.25 }
+          - { labels: '{job="other"}', value: 0.5 }

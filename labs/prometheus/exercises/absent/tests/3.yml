@@ -1,0 +1,12 @@
+# it must fire if the job never existed
+rule_files: [rules.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - { series: 'up{job="other", instance="1"}', values: '1x40' }
+    promql_expr_test:
+      - expr: '(count(ALERTS{alertname="ShopDown", alertstate="firing"}) > bool 0) or vector(0)'
+        eval_time: 20m
+        exp_samples:
+          - { labels: '{}', value: 1 }

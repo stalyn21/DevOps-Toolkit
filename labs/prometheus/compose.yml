@@ -1,0 +1,73 @@
+# prometheus ──(scrape)── shop-1, shop-2      prometheus ── alertmanager ── inbox
+x-limits: &limits
+  init: true
+  stop_grace_period: 2s
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  mem_limit: 256m
+  pids_limit: 200
+
+services:
+  client:
+    <<: *limits
+    build: .
+    image: toolkit-prometheus
+    hostname: prometheus-lab
+    cpus: 2
+    mem_limit: 512m
+    volumes:
+      - home:/home/dev
+
+  shop-1: &shop
+    <<: *limits
+    build: ../shop
+    image: toolkit-shop
+    environment: { USERS: 1000 }
+  shop-2:
+    <<: *shop
+    depends_on: [shop-1]
+  inbox:
+    <<: *shop
+    environment: { RATE: 0 }
+    depends_on: [shop-1]
+
+  prometheus:
+    <<: *limits
+    image: prom/prometheus:v3.16.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=2d
+    ports: ['127.0.0.1:${PROMETHEUS_PORT:-19090}:9090']
+    networks: [default, observability]
+    volumes:
+      - ../../templates/prometheus:/etc/prometheus:ro
+      - prometheus:/prometheus
+    healthcheck:
+      test: [CMD, wget, -qO-, 'http://127.0.0.1:9090/-/ready']
+      interval: 2s
+      retries: 30
+
+  alertmanager:
+    <<: *limits
+    image: prom/alertmanager:v0.35.1
+    command: [--config.file=/etc/alertmanager/alertmanager.yml, --storage.path=/alertmanager, --cluster.listen-address=]
+    ports: ['127.0.0.1:${ALERTMANAGER_PORT:-19093}:9093']
+    volumes:
+      - ../../templates/prometheus:/etc/alertmanager:ro
+      - alertmanager:/alertmanager
+    healthcheck:
+      test: [CMD, wget, -qO-, 'http://127.0.0.1:9093/-/ready']
+      interval: 2s
+      retries: 30
+
+networks:
+  # Shared by the observability labs, so that Grafana sees them.
+  observability:
+    name: ${LAB_NETWORK:?start it with ./lab}
+    external: true
+
+volumes:
+  home:
+  prometheus:
+  alertmanager:

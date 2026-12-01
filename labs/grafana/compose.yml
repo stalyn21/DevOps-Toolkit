@@ -1,0 +1,80 @@
+# grafana ── metrics (Prometheus) ──(scrape)── app-1, app-2
+x-limits: &limits
+  init: true
+  stop_grace_period: 2s
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  mem_limit: 256m
+  pids_limit: 200
+
+services:
+  client:
+    <<: *limits
+    build: .
+    image: toolkit-grafana
+    hostname: grafana-lab
+    volumes:
+      - home:/home/dev
+
+  app-1: &app
+    <<: *limits
+    build: ../shop
+    image: toolkit-shop
+  app-2:
+    <<: *app
+    depends_on: [app-1]
+
+  metrics:
+    <<: *limits
+    image: prom/prometheus:v3.16.0
+    command: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.path=/prometheus, --storage.tsdb.retention.time=2d]
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - metrics:/prometheus
+    healthcheck:
+      test: [CMD, wget, -qO-, 'http://127.0.0.1:9090/-/ready']
+      interval: 2s
+      retries: 30
+
+  grafana:
+    <<: *limits
+    image: grafana/grafana:13.3.2
+    mem_limit: 768m
+    pids_limit: 400
+    environment:
+      # Only for the lab: it listens on 127.0.0.1.
+      GF_SECURITY_ADMIN_PASSWORD: lab
+      GF_AUTH_ANONYMOUS_ENABLED: 'true'
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: 'false'
+      GF_PLUGINS_PREINSTALL_DISABLED: 'true'
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      PROMETHEUS_URL: http://metrics:9090
+      SCRAPE_INTERVAL: 5s
+    ports: ['127.0.0.1:${GRAFANA_PORT:-13000}:3000']
+    networks: [default, observability]
+    depends_on:
+      metrics: { condition: service_healthy }
+    volumes:
+      - ../../templates/grafana/provisioning/datasources/prometheus.yml:/etc/grafana/provisioning/datasources/prometheus.yml:ro
+      - ../../templates/grafana/provisioning/dashboards/files.yml:/etc/grafana/provisioning/dashboards/files.yml:ro
+      - ./datasource.yml:/etc/grafana/provisioning/datasources/lab.yml:ro
+      - ../../templates/grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana:/var/lib/grafana
+    healthcheck:
+      test: [CMD, curl, -fsS, 'http://127.0.0.1:3000/api/health']
+      interval: 3s
+      retries: 40
+
+networks:
+  # Shared by the observability labs, so that Grafana sees them.
+  observability:
+    name: ${LAB_NETWORK:?start it with ./lab}
+    external: true
+
+volumes:
+  home:
+  metrics:
+  grafana:

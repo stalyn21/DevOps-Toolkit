@@ -1,0 +1,31 @@
+route:
+  receiver: chat
+  group_by: [alertname, job]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    # An external service expects it, and warns if it stops arriving.
+    - matchers: [alertname = Watchdog]
+      receiver: watchdog
+      group_wait: 0s
+      repeat_interval: 5m
+    - matchers: [severity = critical]
+      receiver: pager
+      group_wait: 10s
+      repeat_interval: 1h
+
+inhibit_rules:
+  # If everything is down, each instance and its consequences are not news.
+  - source_matchers: [alertname = ShopDown]
+    target_matchers: [alertname =~ "Shop.+", alertname != ShopDown]
+    equal: [job]
+
+# Change the addresses. Read tokens from a file (url_file, credentials_file).
+receivers:
+  - name: chat
+    webhook_configs: [{ url: 'http://inbox:8080/alerts', send_resolved: true }]
+  - name: pager
+    webhook_configs: [{ url: 'http://inbox:8080/alerts', send_resolved: true }]
+  - name: watchdog
+    webhook_configs: [{ url: 'http://inbox:8080/alerts', send_resolved: false }]

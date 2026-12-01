@@ -1,0 +1,8 @@
+groups:
+  - name: shop
+    rules:
+      - alert: ShopErrors
+        expr: |
+          sum by (job) (rate(shop_requests_total{status=~"5.."}[2m]))
+            / sum by (job) (rate(shop_requests_total[2m])) > 0.05
+        labels: { severity: critical }

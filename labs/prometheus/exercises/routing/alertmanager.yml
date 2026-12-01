@@ -1,0 +1,21 @@
+route:
+  receiver: chat
+  routes:
+    - matchers: [severity =~ ".*"]
+      receiver: chat
+    - matchers: [severity = critical]
+      receiver: pager
+    - matchers: [alertname = Watchdog]
+      receiver: watchdog
+    - matchers: [team = data]
+      receiver: data-chat
+      routes:
+        - matchers: [severity = Critical]
+          receiver: data-pager
+
+receivers:
+  - name: chat
+  - name: pager
+  - name: watchdog
+  - name: data-chat
+  - name: data-pager

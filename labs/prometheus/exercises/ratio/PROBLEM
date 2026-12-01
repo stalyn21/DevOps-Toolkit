@@ -1,0 +1,1 @@
+job:shop_errors:ratio5m must be the fraction of 5xx of each job, and gives 1. It must be 0 for a job without errors.

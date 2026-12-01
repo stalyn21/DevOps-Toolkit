@@ -1,0 +1,17 @@
+# it must end soon after recovering
+rule_files: [rules.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - { series: 'shop_requests_total{job="shop", status="200"}', values: '0+980x90 89200+1000x60' }
+      - { series: 'shop_requests_total{job="shop", status="500"}', values: '0+20x90 1800x60' }
+    promql_expr_test:
+      - expr: '(count(ALERTS{alertname="ShopBudget", alertstate="firing"}) > bool 0) or vector(0)'
+        eval_time: 88m
+        exp_samples:
+          - { labels: '{}', value: 1 }
+      - expr: '(count(ALERTS{alertname="ShopBudget", alertstate="firing"}) > bool 0) or vector(0)'
+        eval_time: 98m
+        exp_samples:
+          - { labels: '{}', value: 0 }

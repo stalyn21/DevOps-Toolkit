@@ -1,0 +1,27 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files: [rules.yml]
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: [alertmanager:9093]
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: [localhost:9090]
+
+  - job_name: shop
+    # A target that exposes too much fails, instead of taking Prometheus down.
+    sample_limit: 5000
+    label_limit: 30
+    static_configs:
+      - targets: [shop-1:8080, shop-2:8080]
+    metric_relabel_configs:
+      # One series per user: it is not stored.
+      - source_labels: [__name__]
+        regex: shop_user_requests_.*
+        action: drop

@@ -1,0 +1,89 @@
+# Tested in rules_test.yml. SLO: 99.9% of requests without a 5xx, in 30 days.
+groups:
+  - name: shop-recording
+    rules:
+      - record: job:shop_requests:rate5m
+        expr: sum by (job) (rate(shop_requests_total[5m]))
+
+      # The 'or' gives 0, instead of nothing, when there has never been an error.
+      - record: job:shop_errors:ratio_rate5m
+        expr: |
+          (
+            sum by (job) (rate(shop_requests_total{status=~"5.."}[5m]))
+            or 0 * sum by (job) (rate(shop_requests_total[5m]))
+          ) / sum by (job) (rate(shop_requests_total[5m]))
+      - record: job:shop_errors:ratio_rate30m
+        expr: |
+          (
+            sum by (job) (rate(shop_requests_total{status=~"5.."}[30m]))
+            or 0 * sum by (job) (rate(shop_requests_total[30m]))
+          ) / sum by (job) (rate(shop_requests_total[30m]))
+      - record: job:shop_errors:ratio_rate1h
+        expr: |
+          (
+            sum by (job) (rate(shop_requests_total{status=~"5.."}[1h]))
+            or 0 * sum by (job) (rate(shop_requests_total[1h]))
+          ) / sum by (job) (rate(shop_requests_total[1h]))
+      - record: job:shop_errors:ratio_rate6h
+        expr: |
+          (
+            sum by (job) (rate(shop_requests_total{status=~"5.."}[6h]))
+            or 0 * sum by (job) (rate(shop_requests_total[6h]))
+          ) / sum by (job) (rate(shop_requests_total[6h]))
+
+      - record: job_route:shop_latency_seconds:p95_5m
+        expr: histogram_quantile(0.95, sum by (job, route, le) (rate(shop_request_duration_seconds_bucket[5m])))
+
+  - name: shop-alerts
+    rules:
+      # 2% of the monthly budget in one hour. The short window makes it end soon.
+      - alert: ShopErrorBudgetFastBurn
+        expr: job:shop_errors:ratio_rate1h > 14.4 * 0.001 and job:shop_errors:ratio_rate5m > 14.4 * 0.001
+        labels: { severity: critical, team: shop }
+        annotations:
+          summary: '{{ $labels.job }} is using its error budget too fast'
+          description: '{{ $value | humanizePercentage }} of the requests failed in the last hour.'
+          runbook_url: https://example.com/runbooks/shop-errors
+
+      # 5% of the monthly budget in six hours.
+      - alert: ShopErrorBudgetSlowBurn
+        expr: job:shop_errors:ratio_rate6h > 6 * 0.001 and job:shop_errors:ratio_rate30m > 6 * 0.001
+        labels: { severity: warning, team: shop }
+        annotations:
+          summary: '{{ $labels.job }} is using its error budget'
+          description: '{{ $value | humanizePercentage }} of the requests failed in the last 6 hours.'
+          runbook_url: https://example.com/runbooks/shop-errors
+
+      - alert: ShopSlow
+        expr: job_route:shop_latency_seconds:p95_5m > 1
+        for: 10m
+        labels: { severity: warning, team: shop }
+        annotations:
+          summary: '{{ $labels.route }} is slow'
+          description: 'p95 is {{ $value | humanizeDuration }}.'
+          runbook_url: https://example.com/runbooks/shop-latency
+
+      - alert: ShopInstanceDown
+        expr: up{job="shop"} == 0
+        for: 2m
+        labels: { severity: warning, team: shop }
+        annotations:
+          summary: '{{ $labels.instance }} does not answer'
+          runbook_url: https://example.com/runbooks/shop-down
+
+      # Also if the targets disappear from the configuration.
+      - alert: ShopDown
+        expr: absent(up{job="shop"} == 1)
+        for: 1m
+        # absent() does not know the job of a comparison, and Alertmanager needs it to inhibit.
+        labels: { severity: critical, team: shop, job: shop }
+        annotations:
+          summary: No instance of the shop answers
+          runbook_url: https://example.com/runbooks/shop-down
+
+      # Always active: an external service must warn when it stops arriving.
+      - alert: Watchdog
+        expr: vector(1)
+        labels: { severity: none }
+        annotations:
+          summary: The path of the alerts works

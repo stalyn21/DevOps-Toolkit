@@ -1,0 +1,1 @@
+ShopErrors wakes people up for one-minute spikes, and for one failure among two requests. It must fire only with more than 5% of errors for 10 minutes, and at least 1 request per second.

@@ -1,0 +1,5 @@
+groups:
+  - name: shop
+    rules:
+      - record: job:shop_errors:ratio5m
+        expr: rate(shop_requests_total{status=~"5.."}[5m]) / rate(shop_requests_total[5m])

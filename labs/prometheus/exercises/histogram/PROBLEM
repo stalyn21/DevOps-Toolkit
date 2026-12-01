@@ -1,0 +1,1 @@
+job:shop_latency_seconds:p95_5m averages the percentiles of the instances. Calculate the real p95 of each job.

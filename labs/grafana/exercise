@@ -1,0 +1,160 @@
+#!/usr/bin/env bash
+# Copies a wrong dashboard or data source to ~/work and checks your repair.
+# shellcheck disable=SC2016 # $__rate_interval and $a belong to Grafana and jq
+set -euo pipefail
+
+WORK=~/work
+SOURCE=/opt/exercises
+API=http://grafana:3000/api
+NAMES=(datasource interval units percentile variable table)
+
+usage() {
+  cat <<'TEXT'
+Usage: exercise <command> [name]
+
+  list             show the exercises
+  start <name>     copy the exercise to ~/work/<name>, and create it in Grafana
+  apply <name>     send your file to Grafana, to see it there
+  restart <name>   discard your changes and copy it again
+  check <name>     verify your solution
+TEXT
+}
+
+die() {
+  echo "error: $*" >&2
+  exit 1
+}
+need() {
+  local message=$1
+  shift
+  "$@" >/dev/null 2>&1 || die "$message"
+}
+api() { curl -fsS -u admin:lab -H 'Content-Type: application/json' "$API/$1" "${@:2}"; }
+apply() {
+  if [[ $name == datasource ]]; then
+    jq -e . datasource.json >/dev/null || die "datasource.json is not valid JSON"
+    local send=(datasources)
+    if api datasources/uid/exercise >/dev/null 2>&1; then send=(datasources/uid/exercise -X PUT); fi
+    # Grafana reuses the connection of a data source changed within the same second.
+    sleep 1.1
+    api "${send[@]}" -d @datasource.json >/dev/null || die "Grafana rejects datasource.json"
+  else
+    jq -e . dashboard.json >/dev/null || die "dashboard.json is not valid JSON"
+    jq --arg uid "exercise-$name" '{dashboard: (. + {uid: $uid, id: null}), overwrite: true}' dashboard.json |
+      api dashboards/db -d @- >/dev/null || die "Grafana rejects dashboard.json"
+  fi
+}
+panel() { jq -er "$1" dashboard.json; }
+# Runs the query of the panel as Grafana does, with the given variables already replaced.
+# result <interval in ms> [value of $instance]: prints one line of JSON per series
+result() {
+  jq --argjson ms "$1" --arg instance "${2:-}" '{from: "now-2m", to: "now", queries: [.panels[0].targets[] | . + {
+      intervalMs: $ms, maxDataPoints: 100, datasource: {uid: "prometheus", type: "prometheus"}, range: true, instant: false,
+      expr: (.expr | gsub("\\$\\{instance(:[a-z]+)?\\}|\\$instance"; $instance))}]}' dashboard.json |
+    api ds/query -d @- | jq -c '.results[].frames[] | select((.data.values[1] // []) | length > 0) | {labels: .schema.fields[1].labels, last: .data.values[1][-1]}'
+}
+count() { result "$@" | wc -l; }
+prometheus() {
+  api datasources/proxy/uid/prometheus/api/v1/query -G --data-urlencode "query=$1" | jq -r '.data.result[0].value[1]'
+}
+
+check_datasource() {
+  need "the type must be prometheus" test "$(jq -r .type datasource.json)" = prometheus
+  # Grafana takes a few seconds to notice that a data source changed.
+  local status
+  for _ in {1..10}; do
+    status=$(api datasources/uid/exercise/health 2>/dev/null | jq -r .status) || true
+    if [[ $status == OK ]]; then break; fi
+    sleep 1
+  done
+  need "Grafana does not reach the data source" test "$status" = OK
+  need "the interval must be that of the scrapes: 5s" test "$(jq -r .jsonData.timeInterval datasource.json)" = 5s
+  need "the access must be through the server (proxy)" test "$(jq -r .access datasource.json)" = proxy
+}
+check_interval() {
+  need "the panel has no data with a short time range" test "$(count 1000)" -ge 1
+  need "with a wide time range it must use a wider window: \$__rate_interval" \
+    panel '.panels[0].targets[0].expr | contains("[$__rate_interval]")'
+  need "it must keep one series per route" test "$(result 1000 | jq -r .labels.route | sort -u | wc -l)" = 3
+  need "it must be requests per second" test "$(result 1000 | jq -s 'map(.last) | add | . > 20 and . < 60')" = true
+}
+check_units() {
+  need "the duration is in seconds" panel '.panels[0].fieldConfig.defaults.unit == "s"'
+  need "the fraction goes from 0 to 1: percentunit" panel '.panels[1].fieldConfig.defaults.unit == "percentunit"'
+  need "the axes must start at 0, so as not to exaggerate the changes" panel 'all(.panels[].fieldConfig.defaults; .min == 0)'
+  need "the maximum of the fraction must be 1" panel '.panels[1].fieldConfig.defaults.max == 1'
+  need "the queries must be the same" test "$(panel '[.panels[].targets[].expr] | @json')" = \
+    "$(jq -r '[.panels[].targets[].expr] | @json' "$SOURCE/units/dashboard.json")"
+}
+check_percentile() {
+  need "there must be one series: the p95 of everything" test "$(count 1000)" = 1
+  local expected
+  need "the query must be based on the buckets" panel '.panels[0].targets[0].expr | contains("shop_request_duration_seconds_bucket")'
+  # Both are calculated over the same minute, and the sample can move one scrape.
+  expected=$(prometheus 'histogram_quantile(0.95, sum by (le) (rate(shop_request_duration_seconds_bucket[1m])))')
+  need "it is not the p95 of all the requests" jq -en --argjson a "$(result 1000 | jq .last)" --argjson b "$expected" \
+    '($a / $b) > 0.6 and ($a / $b) < 1.6'
+  need "the legend must say p95" panel '.panels[0].targets[0].legendFormat == "p95"'
+}
+check_variable() {
+  need "there must be a variable 'instance'" panel '.templating.list[] | select(.name == "instance")'
+  need "the variable must take its values from Prometheus" panel \
+    '.templating.list[] | select(.name == "instance") | .type == "query" and (.query | if type == "object" then .query else . end | test("label_values\\(.*instance\\)"))'
+  need "the variable must allow several values, and all" panel '.templating.list[] | select(.name == "instance") | .multi and .includeAll'
+  need "with one instance there must be one series" test "$(count 1000 'app-1:8080')" = 1
+  need "with two instances there must be two series" test "$(count 1000 'app-1:8080|app-2:8080')" = 2
+}
+check_table() {
+  need "the panel must be a table" panel '.panels[0].type == "table"'
+  need "a table needs an instant query, not a range" panel '.panels[0].targets[0] | .instant == true and .range != true'
+  need "and in table format" panel '.panels[0].targets[0].format == "table"'
+  need "there must be one row per route, with the errors of the last 5 minutes" test "$(
+    jq '{from: "now-5m", to: "now", queries: [.panels[0].targets[0] + {datasource: {uid: "prometheus", type: "prometheus"}, intervalMs: 5000, maxDataPoints: 100}]}' dashboard.json |
+      api ds/query -d @- | jq -r '[.results[].frames[] | .schema.fields[1].labels.route] | sort | join(",")')" = \
+    "/cart,/orders,/products"
+  need "it must count only the 5xx" panel '.panels[0].targets[0].expr | test("status=~\"5")'
+  need "sum the instances with increase over 5 minutes" panel \
+    '.panels[0].targets[0].expr | test("sum by *\\(route\\)") and test("increase\\(") and contains("[5m]")'
+}
+
+main() {
+  local command=${1:-help}
+  name=${2:-}
+  if [[ $command == list ]]; then
+    for name in "${NAMES[@]}"; do printf '%-12s %s\n' "$name" "$(<"$SOURCE/$name/PROBLEM")"; done
+    return
+  fi
+  if [[ ! $command =~ ^(start|restart|apply|check)$ ]]; then
+    usage
+    [[ $command == help ]]
+    return
+  fi
+  [[ $name =~ ^[a-z]+$ && " ${NAMES[*]} " == *" $name "* ]] || die "unknown exercise. Run: exercise list"
+
+  mkdir -p "$WORK"
+  local folder="$WORK/$name"
+  if [[ $command == check || $command == apply ]]; then
+    [[ -d $folder ]] || die "run first: exercise start $name"
+    cd "$folder"
+    apply
+    if [[ $command == check ]]; then
+      "check_$name"
+      echo "Solved: $name"
+    fi
+    return
+  fi
+  if [[ $command == start && -e $folder ]]; then
+    die "$folder already exists. 'exercise restart $name' deletes it"
+  fi
+  # ':?' stops the script instead of deleting something else if a variable is empty.
+  rm -rf "${WORK:?}/${name:?}"
+  cp -r "$SOURCE/$name" "$folder"
+  rm "$folder/PROBLEM"
+  cd "$folder"
+  apply
+  cat "$SOURCE/$name/PROBLEM"
+  echo "Folder: $folder"
+  [[ $name == datasource ]] || echo "Dashboard: http://localhost:${GRAFANA_PORT:-13000}/d/exercise-$name (user admin, password lab)"
+}
+
+main "$@"

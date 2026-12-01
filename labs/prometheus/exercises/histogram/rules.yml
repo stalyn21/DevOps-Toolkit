@@ -1,0 +1,5 @@
+groups:
+  - name: shop
+    rules:
+      - record: job:shop_latency_seconds:p95_5m
+        expr: avg by (job) (histogram_quantile(0.95, rate(shop_request_duration_seconds_bucket[5m])))

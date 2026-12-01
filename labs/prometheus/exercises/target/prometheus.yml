@@ -1,0 +1,9 @@
+global:
+  scrape_interval: 2s
+  scrape_timeout: 2s
+
+scrape_configs:
+  - job_name: shop
+    metrics_path: /status/metrics
+    static_configs:
+      - targets: [shop-1:8000, shop2:8080]

@@ -1,0 +1,1 @@
+A metric of the shop creates one series per user. Make Prometheus not store it, without losing the others.

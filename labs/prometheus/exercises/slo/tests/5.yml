@@ -1,0 +1,13 @@
+# the threshold is not 14.4 times the budget
+rule_files: [rules.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - { series: 'shop_requests_total{job="shop", status="200"}', values: '0+9860x100' }
+      - { series: 'shop_requests_total{job="shop", status="500"}', values: '0+140x100' }
+    promql_expr_test:
+      - expr: '(count(ALERTS{alertname="ShopBudget", alertstate="firing"}) > bool 0) or vector(0)'
+        eval_time: 80m
+        exp_samples:
+          - { labels: '{}', value: 0 }

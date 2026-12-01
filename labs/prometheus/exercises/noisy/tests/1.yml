@@ -1,0 +1,13 @@
+# it must fire with 20% of errors for a long time
+rule_files: [rules.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - { series: 'shop_requests_total{job="shop", status="200"}', values: '0+480x60' }
+      - { series: 'shop_requests_total{job="shop", status="500"}', values: '0+120x60' }
+    promql_expr_test:
+      - expr: '(count(ALERTS{alertname="ShopErrors", alertstate="firing"}) > bool 0) or vector(0)'
+        eval_time: 30m
+        exp_samples:
+          - { labels: '{}', value: 1 }

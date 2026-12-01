@@ -1,0 +1,5 @@
+groups:
+  - name: shop
+    rules:
+      - record: job:shop_requests:rate5m
+        expr: rate(sum by (job) (shop_requests_total)[5m:1m])

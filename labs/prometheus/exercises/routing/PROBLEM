@@ -1,0 +1,1 @@
+All the alerts reach 'chat'. Fix the routes: critical to 'pager', Watchdog to 'watchdog', those of team 'data' to 'data-pager' if critical and to 'data-chat' otherwise, and the rest to 'chat'.

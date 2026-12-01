@@ -1,0 +1,15 @@
+# the rate of two instances is wrong
+rule_files: [rules.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - { series: 'shop_requests_total{job="shop", instance="1"}', values: '0+60x20' }
+      - { series: 'shop_requests_total{job="shop", instance="2"}', values: '0+60x20' }
+      - { series: 'shop_requests_total{job="other", instance="1"}', values: '0+30x20' }
+    promql_expr_test:
+      - expr: 'round(job:shop_requests:rate5m, 0.001)'
+        eval_time: 10m
+        exp_samples:
+          - { labels: '{job="shop"}', value: 2 }
+          - { labels: '{job="other"}', value: 0.5 }

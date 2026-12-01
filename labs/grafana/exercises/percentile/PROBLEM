@@ -1,0 +1,1 @@
+The panel shows an average per instance and calls it latency. Show the p95 of all the requests together, with the legend 'p95'.

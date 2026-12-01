@@ -1,0 +1,1 @@
+ShopDown must fire if an instance does not answer, or if the job 'shop' disappears. The second case never fires.

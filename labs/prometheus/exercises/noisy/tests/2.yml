@@ -1,0 +1,65 @@
+# it must not fire for a spike of one minute
+rule_files: [rules.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - { series: 'shop_requests_total{job="shop", status="200"}', values: '0+600x20 12000 12600+600x40' }
+      - { series: 'shop_requests_total{job="shop", status="500"}', values: '0x20 600 600x40' }
+    promql_expr_test:
+      - expr: '(count(ALERTS{alertname="ShopErrors", alertstate="firing"}) > bool 0) or vector(0)'
+        eval_time: 20m
+        exp_samples:
+          - { labels: '{}', value: 0 }
+      - expr: '(count(ALERTS{alertname="ShopErrors", alertstate="firing"}) > bool 0) or vector(0)'
+        eval_time: 21m
+        exp_samples:
+          - { labels: '{}', value: 0 }
+      - expr: '(count(ALERTS{alertname="ShopErrors", alertstate="firing"}) > bool 0) or vector(0)'
+        eval_time: 22m
+        exp_samples:
+          - { labels: '{}', value: 0 }
+      - expr: '(count(ALERTS{alertname="ShopErrors", alertstate="firing"}) > bool 0) or vector(0)'
+        eval_time: 23m
+        exp_samples:
+          - { labels: '{}', value: 0 }
+      - expr: '(count(ALERTS{alertname="ShopErrors", alertstate="firing"}) > bool 0) or vector(0)'
+        eval_time: 24m
+        exp_samples:
+          - { labels: '{}', value: 0 }
+      - expr: '(count(ALERTS{alertname="ShopErrors", alertstate="firing"}) > bool 0) or vector(0)'
+        eval_time: 25m
+        exp_samples:
+          - { labels: '{}', value: 0 }
+      - expr: '(count(ALERTS{alertname="ShopErrors", alertstate="firing"}) > bool 0) or vector(0)'
+        eval_time: 26m
+        exp_samples:
+          - { labels: '{}', value: 0 }
+      - expr: '(count(ALERTS{alertname="ShopErrors", alertstate="firing"}) > bool 0) or vector(0)'
+        eval_time: 27m
+        exp_samples:
+          - { labels: '{}', value: 0 }
+      - expr: '(count(ALERTS{alertname="ShopErrors", alertstate="firing"}) > bool 0) or vector(0)'
+        eval_time: 28m
+        exp_samples:
+          - { labels: '{}', value: 0 }
+      - expr: '(count(ALERTS{alertname="ShopErrors", alertstate="firing"}) > bool 0) or vector(0)'
+        eval_time: 29m
+        exp_samples:
+          - { labels: '{}', value: 0 }
+      - expr: '(count(ALERTS{alertname="ShopErrors", alertstate="firing"}) > bool 0) or vector(0)'
+        eval_time: 30m
+        exp_samples:
+          - { labels: '{}', value: 0 }
+      - expr: '(count(ALERTS{alertname="ShopErrors", alertstate="firing"}) > bool 0) or vector(0)'
+        eval_time: 31m
+        exp_samples:
+          - { labels: '{}', value: 0 }
+      - expr: '(count(ALERTS{alertname="ShopErrors", alertstate="firing"}) > bool 0) or vector(0)'
+        eval_time: 32m
+        exp_samples:
+          - { labels: '{}', value: 0 }
+      - expr: '(count(ALERTS{alertname="ShopErrors", alertstate="firing"}) > bool 0) or vector(0)'
+        eval_time: 33m
+        exp_samples:
+          - { labels: '{}', value: 0 }

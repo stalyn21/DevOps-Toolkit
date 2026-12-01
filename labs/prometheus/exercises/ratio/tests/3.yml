@@ -1,0 +1,14 @@
+# a job without errors must give 0
+rule_files: [rules.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - { series: 'shop_requests_total{job="quiet", status="200"}', values: '0+50x20' }
+      - { series: 'shop_requests_total{job="shop", status="500"}', values: '0+50x20' }
+    promql_expr_test:
+      - expr: 'round(job:shop_errors:ratio5m, 0.001)'
+        eval_time: 10m
+        exp_samples:
+          - { labels: '{job="quiet"}', value: 0 }
+          - { labels: '{job="shop"}', value: 1 }

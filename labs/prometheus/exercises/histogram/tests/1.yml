@@ -1,0 +1,17 @@
+# the p95 of two instances with different traffic is wrong
+rule_files: [rules.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - { series: 'shop_request_duration_seconds_bucket{job="shop", instance="1", route="/a", le="0.1"}', values: '0+900x20' }
+      - { series: 'shop_request_duration_seconds_bucket{job="shop", instance="1", route="/a", le="1"}', values: '0+900x20' }
+      - { series: 'shop_request_duration_seconds_bucket{job="shop", instance="1", route="/a", le="+Inf"}', values: '0+900x20' }
+      - { series: 'shop_request_duration_seconds_bucket{job="shop", instance="2", route="/a", le="0.1"}', values: '0+0x20' }
+      - { series: 'shop_request_duration_seconds_bucket{job="shop", instance="2", route="/a", le="1"}', values: '0+100x20' }
+      - { series: 'shop_request_duration_seconds_bucket{job="shop", instance="2", route="/a", le="+Inf"}', values: '0+100x20' }
+    promql_expr_test:
+      - expr: 'round(job:shop_latency_seconds:p95_5m, 0.001)'
+        eval_time: 10m
+        exp_samples:
+          - { labels: '{job="shop"}', value: 0.55 }

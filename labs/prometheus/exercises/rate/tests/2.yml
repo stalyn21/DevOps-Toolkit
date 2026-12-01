@@ -1,0 +1,21 @@
+# a restart of an instance changes the result
+rule_files: [rules.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - { series: 'shop_requests_total{job="shop", instance="1"}', values: '0+60x6 60+60x20' }
+      - { series: 'shop_requests_total{job="shop", instance="2"}', values: '6000+60x30' }
+    promql_expr_test:
+      - expr: 'round(job:shop_requests:rate5m, 0.001)'
+        eval_time: 8m
+        exp_samples:
+          - { labels: '{job="shop"}', value: 2 }
+      - expr: 'round(job:shop_requests:rate5m, 0.001)'
+        eval_time: 9m
+        exp_samples:
+          - { labels: '{job="shop"}', value: 2 }
+      - expr: 'round(job:shop_requests:rate5m, 0.001)'
+        eval_time: 10m
+        exp_samples:
+          - { labels: '{job="shop"}', value: 2 }

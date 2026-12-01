@@ -1,0 +1,133 @@
+#!/usr/bin/env bash
+# Copies a broken configuration to ~/work and checks your repair.
+set -euo pipefail
+
+WORK=~/work
+SOURCE=/opt/exercises
+NAMES=(target cardinality rate ratio histogram absent noisy slo routing)
+
+usage() {
+  cat <<'TEXT'
+Usage: exercise <command> [name]
+
+  list             show the exercises
+  start <name>     copy the exercise to ~/work/<name>
+  restart <name>   discard your changes and copy it again
+  check <name>     verify your solution
+TEXT
+}
+
+die() {
+  echo "error: $*" >&2
+  exit 1
+}
+need() {
+  local message=$1
+  shift
+  "$@" >/dev/null 2>&1 || die "$message"
+}
+
+# Runs the rules of the exercise against series with a known result.
+rules() {
+  local message name
+  promtool check rules rules.yml >"$TMP/check" 2>&1 || die "rules.yml is not valid: $(tail -n 1 "$TMP/check")"
+  cp rules.yml "$TMP/rules.yml"
+  for message in "$SOURCE/$1"/tests/*.yml; do
+    name=$(sed -n '1s/^# //p' "$message")
+    cp "$message" "$TMP/test.yml"
+    promtool test rules "$TMP/test.yml" >"$TMP/output" 2>&1 || die "$name
+$(sed -n '/FAILED/,$p' "$TMP/output" | head -n 12)"
+  done
+}
+
+# Starts a Prometheus with the configuration of the exercise.
+query() { curl -fs "http://127.0.0.1:9099/api/v1/query" --data-urlencode "query=$1" | jq -r '.data.result[0].value[1] // "none"'; }
+real() {
+  promtool check config prometheus.yml >"$TMP/check" 2>&1 || die "prometheus.yml is not valid: $(tail -n 1 "$TMP/check")"
+  prometheus --config.file=prometheus.yml --storage.tsdb.path="$TMP/data" \
+    --web.listen-address=127.0.0.1:9099 --log.level=error >"$TMP/log" 2>&1 &
+  PID=$!
+  local end=$((SECONDS + 30))
+  # Two scrapes of each target, or the end of the time.
+  until [[ $(query 'min(count_over_time(up[1m])) >= bool 3') == 1 ]]; do
+    ((SECONDS < end)) || break
+    sleep 1
+  done
+}
+is() { [[ $(query "$1") == "$2" ]]; }
+
+check_target() {
+  real
+  need "there must be two targets in the job 'shop'" is 'count(up{job="shop"})' 2
+  need "some target is down: $(query 'count(up{job="shop"} == 0)')" is 'sum(up{job="shop"})' 2
+  need "the metrics of the shop do not arrive" is 'count(count by (instance) (shop_requests_total))' 2
+}
+check_cardinality() {
+  real
+  need "both targets must be up" is 'sum(up{job="shop"})' 2
+  need "there are still series per user" is 'count({user_id!=""})' none
+  need "removing the label mixes the users: drop the metric" is 'count(shop_user_requests_total)' none
+  need "other metrics of the shop were lost" is 'count(count by (instance, route) (shop_requests_total)) * count(count by (instance, route) (shop_request_duration_seconds_bucket))' 36
+  need "shop_queue_size was lost" is 'count(shop_queue_size)' 2
+}
+check_rate() { rules rate; }
+check_ratio() { rules ratio; }
+check_histogram() { rules histogram; }
+check_absent() { rules absent; }
+check_noisy() { rules noisy; }
+check_slo() { rules slo; }
+check_routing() {
+  need "alertmanager.yml is not valid" amtool check-config alertmanager.yml
+  routes() {
+    local expected=$1 result
+    shift
+    result=$(amtool config routes test --config.file=alertmanager.yml "$@")
+    [[ $result == "$expected" ]] || die "'$*' reaches '$result', and must reach '$expected'"
+  }
+  routes pager severity=critical team=shop
+  routes chat severity=warning team=shop
+  routes chat severity=warning
+  routes data-pager severity=critical team=data
+  routes data-chat severity=warning team=data
+  routes chat alertname=Something
+  routes watchdog alertname=Watchdog severity=none
+}
+
+main() {
+  local command=${1:-help}
+  name=${2:-}
+  if [[ $command == list ]]; then
+    for name in "${NAMES[@]}"; do printf '%-12s %s\n' "$name" "$(<"$SOURCE/$name/PROBLEM")"; done
+    return
+  fi
+  if [[ ! $command =~ ^(start|restart|check)$ ]]; then
+    usage
+    [[ $command == help ]]
+    return
+  fi
+  [[ $name =~ ^[a-z]+$ && " ${NAMES[*]} " == *" $name "* ]] || die "unknown exercise. Run: exercise list"
+
+  mkdir -p "$WORK"
+  local folder="$WORK/$name"
+  if [[ $command == check ]]; then
+    [[ -d $folder ]] || die "run first: exercise start $name"
+    cd "$folder"
+    TMP=$(mktemp -d)
+    PID=
+    trap 'if [[ -n $PID ]]; then kill "$PID"; wait "$PID" || true; fi; rm -rf "${TMP:?}"' EXIT
+    "check_$name"
+    echo "Solved: $name"
+    return
+  fi
+  if [[ $command == start && -e $folder ]]; then
+    die "$folder already exists. 'exercise restart $name' deletes it"
+  fi
+  # ':?' stops the script instead of deleting something else if a variable is empty.
+  rm -rf "${WORK:?}/${name:?}"
+  cp -r "$SOURCE/$name" "$folder"
+  rm -rf "${folder:?}/PROBLEM" "${folder:?}/tests"
+  cat "$SOURCE/$name/PROBLEM"
+  echo "Folder: $folder"
+}
+
+main "$@"

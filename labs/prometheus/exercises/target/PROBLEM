@@ -1,0 +1,1 @@
+Prometheus does not receive the metrics of shop-1 and shop-2, which are in port 8080 of each one. Fix prometheus.yml.

@@ -17,7 +17,7 @@ Un manual práctico de DevOps con laboratorios que puedes ejecutar. Los comporta
 | GitHub | [Leer](docs/es/04-github/README.md) | `./lab up github` | Completo |
 | Docker | [Leer](docs/es/05-docker/README.md) | `./lab up docker` | Completo |
 | Kubernetes y Helm | [Leer](docs/es/06-kubernetes/README.md) | `./lab up kubernetes` | Completo |
-| Prometheus y Grafana | | | Planificado |
+| Prometheus y Grafana | [Leer](docs/es/07-prometheus-grafana/README.md) | `./lab up prometheus grafana` | Completo |
 | Logs y trazas | | | Planificado |
 | Seguridad y operaciones | | | Planificado |
 

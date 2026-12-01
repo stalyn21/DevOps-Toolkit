@@ -17,7 +17,7 @@ A practical DevOps handbook with labs you can run. The main behaviors of each la
 | GitHub | [Read](docs/en/04-github/README.md) | `./lab up github` | Complete |
 | Docker | [Read](docs/en/05-docker/README.md) | `./lab up docker` | Complete |
 | Kubernetes and Helm | [Read](docs/en/06-kubernetes/README.md) | `./lab up kubernetes` | Complete |
-| Prometheus and Grafana | | | Planned |
+| Prometheus and Grafana | [Read](docs/en/07-prometheus-grafana/README.md) | `./lab up prometheus grafana` | Complete |
 | Logs and traces | | | Planned |
 | Security and operations | | | Planned |
 
