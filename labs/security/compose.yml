@@ -1,0 +1,23 @@
+# Without internet access: nothing that is practiced here can leave.
+services:
+  client:
+    build: .
+    image: toolkit-security
+    hostname: security-lab
+    init: true
+    stop_grace_period: 2s
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    cpus: 2
+    mem_limit: 768m
+    pids_limit: 200
+    networks: [lab]
+    volumes:
+      - home:/home/dev
+
+networks:
+  lab:
+    internal: true
+
+volumes:
+  home:

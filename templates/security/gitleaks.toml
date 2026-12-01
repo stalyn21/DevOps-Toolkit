@@ -1,0 +1,18 @@
+# gitleaks git . --config gitleaks.toml
+title = "project"
+
+[extend]
+useDefault = true
+
+# The tokens of your own systems. A recognizable prefix makes them easy to find.
+[[rules]]
+id = "project-token"
+description = "Token of the project"
+regex = '''\b(acme_[a-z0-9]{24})\b'''
+keywords = ["acme_"]
+
+# Exceptions: the exact value, never a whole folder.
+[[rules.allowlists]]
+description = "Example of the documentation"
+regexTarget = "secret"
+regexes = ['''^acme_examp1eexamp1eexamp1e000$''']

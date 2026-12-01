@@ -12,7 +12,8 @@ jobs:
   docs:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
       - run: python3 -m unittest discover -s scripts
       - run: python3 scripts/check_docs.py
         env:
@@ -21,16 +22,26 @@ jobs:
   lint:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
-      - run: shellcheck -x .github/install-kube-tools.sh lab labs/*.sh labs/*/*.sh labs/git/scenario labs/linux/scenario labs/linux/scenarios/service labs/linux/scenarios/cron/like-cron templates/linux/script.sh labs/github/exercise labs/docker/run labs/docker/exercise labs/kubernetes/run labs/kubernetes/exercise labs/kubernetes/app labs/prometheus/exercise labs/grafana/exercise labs/logs/exercise labs/traces/exercise scripts/check_stack.sh
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: shellcheck -x .github/install-kube-tools.sh lab labs/*.sh labs/*/*.sh labs/git/scenario labs/linux/scenario labs/linux/scenarios/service labs/linux/scenarios/cron/like-cron templates/linux/script.sh labs/github/exercise labs/docker/run labs/docker/exercise labs/kubernetes/run labs/kubernetes/exercise labs/kubernetes/app labs/prometheus/exercise labs/grafana/exercise labs/logs/exercise labs/traces/exercise labs/security/exercise templates/security/verify-image.sh scripts/check_stack.sh
       - run: docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12
-      - run: docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12 templates/github/ci.yml templates/github/release.yml
+      - run: docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12 templates/github/ci.yml templates/github/release.yml templates/security/scan.yml
       - run: docker run --rm -v "$PWD:/repo:ro" -w /repo hadolint/hadolint:v2.14.0 hadolint labs/*/Dockerfile templates/docker/Dockerfile
+
+  scan:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git /repo --config /repo/.gitleaks.toml --redact --no-banner
+      - run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516 --offline --no-progress /repo/.github/workflows /repo/templates
 
   linux-templates:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
       - run: bash templates/linux/test.sh
 
   labs:
@@ -39,9 +50,10 @@ jobs:
       fail-fast: false
       matrix:
         # Each lab must work on its own.
-        lab: [linux, ssh, git, github, docker, kubernetes, prometheus, grafana, logs, traces]
+        lab: [linux, ssh, git, github, docker, kubernetes, prometheus, grafana, logs, traces, security]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
       - name: Install kind, kubectl and helm
         if: matrix.lab == 'kubernetes'
         run: bash .github/install-kube-tools.sh
@@ -55,7 +67,8 @@ jobs:
   stack:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
       - name: Install kind, kubectl and helm
         run: bash .github/install-kube-tools.sh
       - run: ./lab up

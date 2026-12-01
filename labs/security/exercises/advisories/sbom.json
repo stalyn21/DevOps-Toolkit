@@ -1,0 +1,72 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "components": [
+    {
+      "type": "library",
+      "name": "libxmlish",
+      "version": "2.9.14",
+      "purl": "pkg:generic/libxmlish@2.9.14"
+    },
+    {
+      "type": "library",
+      "name": "libxmlish-utils",
+      "version": "2.9.14",
+      "purl": "pkg:generic/libxmlish-utils@2.9.14"
+    },
+    {
+      "type": "library",
+      "name": "fastjsonish",
+      "version": "1.9.3",
+      "purl": "pkg:generic/fastjsonish@1.9.3"
+    },
+    {
+      "type": "library",
+      "name": "fastjsonish",
+      "version": "1.10.0",
+      "purl": "pkg:generic/fastjsonish@1.10.0"
+    },
+    {
+      "type": "library",
+      "name": "openssh-ish",
+      "version": "9.8.0",
+      "purl": "pkg:generic/openssh-ish@9.8.0"
+    },
+    {
+      "type": "library",
+      "name": "httplibish",
+      "version": "2.8.0",
+      "purl": "pkg:generic/httplibish@2.8.0"
+    },
+    {
+      "type": "library",
+      "name": "httplibish",
+      "version": "3.0.0",
+      "purl": "pkg:generic/httplibish@3.0.0"
+    },
+    {
+      "type": "library",
+      "name": "httplibish",
+      "version": "3.1.2",
+      "purl": "pkg:generic/httplibish@3.1.2"
+    },
+    {
+      "type": "library",
+      "name": "imagelib",
+      "version": "4.1.0",
+      "purl": "pkg:generic/imagelib@4.1.0"
+    },
+    {
+      "type": "library",
+      "name": "yamlish",
+      "version": "5.4.0",
+      "purl": "pkg:generic/yamlish@5.4.0"
+    },
+    {
+      "type": "library",
+      "name": "cryptish",
+      "version": "43.0.1",
+      "purl": "pkg:generic/cryptish@43.0.1"
+    }
+  ]
+}

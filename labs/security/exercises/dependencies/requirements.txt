@@ -1,0 +1,4 @@
+--extra-index-url https://packages.example.com/simple
+--trusted-host packages.example.com
+shoplib
+paylib>=1.0

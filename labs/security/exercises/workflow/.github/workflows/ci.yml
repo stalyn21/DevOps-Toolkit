@@ -1,0 +1,21 @@
+name: CI
+
+on: pull_request_target
+
+permissions: write-all
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Check the title
+        run: |
+          echo "Title: ${{ github.event.pull_request.title }}"
+          echo "${{ github.event.pull_request.title }}" | grep -qE '^(feat|fix|docs): '
+      - uses: actions/setup-python@main
+      - run: make test
+        env:
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}

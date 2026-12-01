@@ -1,0 +1,1 @@
+The workflow of .github/workflows/ci.yml lets a stranger run code with your secrets. Fix it so that 'zizmor --offline .github/workflows/ci.yml' finds nothing, and it continues running the tests and checking the title in each pull request.

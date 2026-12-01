@@ -1,0 +1,1 @@
+passwords.py stores the passwords with SHA-256. Store them safely, without preventing the current users from entering, and make needs_update say which ones must be recalculated.

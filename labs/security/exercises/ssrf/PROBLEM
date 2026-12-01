@@ -1,0 +1,1 @@
+fetch.py decides which addresses a service can download from, and allows reaching the internal network. Only https, port 443, example.com or its subdomains, and only if all their addresses are public.

@@ -1,0 +1,8 @@
+# Copy it as .sops.yaml. Generate each key with: age-keygen -o key.txt
+creation_rules:
+  - path_regex: secrets\.ya?ml$
+    # The rest stays readable, so that the changes can be reviewed.
+    encrypted_regex: ^(password|passwd|secret|token|api_key|private_key|connection_string)$
+    age: >-
+      REPLACE_WITH_THE_PUBLIC_KEY_OF_A_PERSON,
+      REPLACE_WITH_THE_PUBLIC_KEY_OF_THE_CI

@@ -1,0 +1,1 @@
+issue.sh NAME creates ca.key and ca.crt the first time, and server.key and server.crt for that name. The clients reject the result. Fix it: 90 days at most, only for that name, only for servers, keys that others cannot read, and always with the same authority.

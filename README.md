@@ -19,7 +19,8 @@ A practical DevOps handbook with labs you can run. The main behaviors of each la
 | Kubernetes and Helm | [Read](docs/en/06-kubernetes/README.md) | `./lab up kubernetes` | Complete |
 | Prometheus and Grafana | [Read](docs/en/07-prometheus-grafana/README.md) | `./lab up prometheus grafana` | Complete |
 | Logs and traces | [Read](docs/en/08-logs-traces/README.md) | `./lab up logs traces` | Complete |
-| Security and operations | | | Planned |
+| Security | [Read](docs/en/09-security/README.md) | `./lab up security` | Complete |
+| Operations | | | Planned |
 
 Every guide has the same pages: concepts, architecture, commands, best practices, use cases, troubleshooting, security and lab.
 

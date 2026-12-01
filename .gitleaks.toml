@@ -1,0 +1,13 @@
+title = "DevOps Toolkit"
+
+[extend]
+useDefault = true
+
+# Invented values of the labs. Each exception is an exact value, never a folder.
+[[allowlists]]
+description = "Invented values of the labs"
+regexTarget = "match"
+regexes = [
+  '''tok_live_4f9a1c77''',
+  '''-u admin:lab\b''',
+]

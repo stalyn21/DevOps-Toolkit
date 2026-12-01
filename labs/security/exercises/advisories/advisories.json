@@ -1,0 +1,52 @@
+[
+  {
+    "id": "ADV-2026-001",
+    "component": "libxmlish",
+    "introduced": "2.0.0",
+    "fixed": "2.10.0",
+    "summary": "Memory corruption when reading a file"
+  },
+  {
+    "id": "ADV-2026-002",
+    "component": "fastjsonish",
+    "introduced": "1.10.0",
+    "fixed": "1.12.5",
+    "summary": "Remote code execution when deserializing"
+  },
+  {
+    "id": "ADV-2026-003",
+    "component": "openssh-ish",
+    "introduced": "8.5.0",
+    "fixed": "9.8.0",
+    "summary": "Remote code execution before authenticating"
+  },
+  {
+    "id": "ADV-2026-004",
+    "component": "httplibish",
+    "introduced": "2.10.0",
+    "fixed": "3.1.0",
+    "summary": "Request smuggling"
+  },
+  {
+    "id": "ADV-2026-005",
+    "component": "imagelib",
+    "introduced": "4.0.0",
+    "fixed": "4.3.0",
+    "summary": "Overflow in the WebP decoder"
+  },
+  {
+    "id": "ADV-2026-006",
+    "component": "yamlish",
+    "introduced": "5.0.0",
+    "fixed": "5.5.0",
+    "summary": "Arbitrary code when loading",
+    "withdrawn": "2026-02-10"
+  },
+  {
+    "id": "ADV-2026-007",
+    "component": "cryptish",
+    "introduced": "40.0.0",
+    "fixed": "42.0.4",
+    "summary": "Denial of service"
+  }
+]

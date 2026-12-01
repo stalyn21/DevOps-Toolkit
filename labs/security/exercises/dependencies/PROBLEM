@@ -1,0 +1,1 @@
+requirements.txt installs whatever it finds. Make it install exactly shoplib 1.4.2 and paylib 2.0.1 from the folder wheels, and reject any altered file. Practice with: pip download --no-index --find-links wheels, pip hash.

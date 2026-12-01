@@ -1,0 +1,1 @@
+With sbom.json (what you use), advisories.json (what is vulnerable) and vex.json (what the provider clarifies), write affected.txt with the components that are really affected: name version advisory.

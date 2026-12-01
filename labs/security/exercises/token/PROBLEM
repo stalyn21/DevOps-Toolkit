@@ -1,0 +1,1 @@
+token_check.py accepts forged tokens. It must only accept HS256 tokens, with a valid signature, current (exp and nbf), of the issuer https://login.example.com and for the audience 'shop'. Otherwise it must raise InvalidToken.

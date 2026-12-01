@@ -1,0 +1,1 @@
+verify.sh IMAGE decides what can be deployed, and accepts anything. It must only accept images of 127.0.0.1:5999/shop, by digest, signed with cosign.pub for environment=production, and print their reference.

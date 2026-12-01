@@ -19,7 +19,8 @@ Un manual práctico de DevOps con laboratorios que puedes ejecutar. Los comporta
 | Kubernetes y Helm | [Leer](docs/es/06-kubernetes/README.md) | `./lab up kubernetes` | Completo |
 | Prometheus y Grafana | [Leer](docs/es/07-prometheus-grafana/README.md) | `./lab up prometheus grafana` | Completo |
 | Logs y trazas | [Leer](docs/es/08-logs-traces/README.md) | `./lab up logs traces` | Completo |
-| Seguridad y operaciones | | | Planificado |
+| Seguridad | [Leer](docs/es/09-security/README.md) | `./lab up security` | Completo |
+| Operaciones | | | Planificado |
 
 Todas las guías tienen las mismas páginas: conceptos, arquitectura, comandos, buenas prácticas, casos de uso, diagnóstico, seguridad y laboratorio.
 

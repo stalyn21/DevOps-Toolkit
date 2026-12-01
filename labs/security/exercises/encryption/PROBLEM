@@ -1,0 +1,1 @@
+Luis left the team. Make luis unable to decrypt secrets.yaml, even with what luis could have kept, encrypt only the passwords and keys, and leave .sops.yaml ready for the next files. The keys of the team are in keys/ (only for this exercise).

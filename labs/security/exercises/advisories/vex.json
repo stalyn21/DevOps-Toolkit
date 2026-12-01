@@ -1,0 +1,22 @@
+[
+  {
+    "advisory": "ADV-2026-005",
+    "component": "imagelib",
+    "version": "4.1.0",
+    "status": "not_affected",
+    "justification": "vulnerable_code_not_present",
+    "detail": "Compiled without WebP"
+  },
+  {
+    "advisory": "ADV-2026-004",
+    "component": "httplibish",
+    "version": "3.0.0",
+    "status": "under_investigation"
+  },
+  {
+    "advisory": "ADV-2026-001",
+    "component": "libxmlish",
+    "version": "2.9.14",
+    "status": "affected"
+  }
+]
