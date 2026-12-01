@@ -1,0 +1,1 @@
+web takes 25 seconds to start and Kubernetes restarts it before that. Fix it, without slowing down the detection of failures afterwards (10 seconds at most).

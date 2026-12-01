@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# A kind cluster in your Docker, with its own kubeconfig: ~/.kube is never read or changed.
+set -euo pipefail
+
+LAB=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+WORK=$LAB/work
+CLUSTER=toolkit
+NODE=$CLUSTER-control-plane
+# shellcheck source=labs/kubernetes/env.sh
+source "$LAB/env.sh"
+
+die() {
+  echo "error: $*" >&2
+  exit 1
+}
+exists() { docker container inspect "$NODE" >/dev/null 2>&1; }
+# The marker tells apart this cluster from another one of yours with the same name.
+ours() { [[ -f $WORK/.cluster ]] && exists && [[ $(docker inspect -f '{{.Id}}' "$NODE") == "$(<"$WORK/.cluster")" ]]; }
+ready() {
+  for _ in {1..90}; do
+    if kubectl wait --for=condition=Ready nodes --all --timeout=2s >/dev/null 2>&1 &&
+      kubectl -n kube-system rollout status deployment/coredns --timeout=2s >/dev/null 2>&1 &&
+      kubectl get serviceaccount default >/dev/null 2>&1; then
+      return 0
+    fi
+    sleep 1
+  done
+  die "the cluster does not respond. See: ./lab logs kubernetes"
+}
+missing() {
+  local tool
+  for tool in kind kubectl helm jq; do command -v "$tool" >/dev/null || echo "$tool"; done
+}
+
+case ${1:-} in
+  available)
+    [[ -z $(missing) ]] || { echo "needs: $(missing | xargs)"; exit 1; }
+    ;;
+  up)
+    [[ -z $(missing) ]] || die "this lab needs: $(missing | xargs)"
+    mkdir -p "$WORK"
+    if exists; then
+      ours || die "another kind cluster is called '$CLUSTER'"
+      docker start "$NODE" >/dev/null
+      kind export kubeconfig -q --name "$CLUSTER" --kubeconfig "$KUBECONFIG"
+    else
+      docker network inspect kind >/dev/null 2>&1 || touch "$WORK/.network"
+      kind create cluster -q --name "$CLUSTER" --kubeconfig "$KUBECONFIG" --config "$LAB/kind.yml"
+      docker inspect -f '{{.Id}}' "$NODE" >"$WORK/.cluster"
+    fi
+    ready
+    echo "Ready. Run ./lab shell kubernetes"
+    ;;
+  running) ours && [[ $(docker inspect -f '{{.State.Running}}' "$NODE") == true ]] ;;
+  down)
+    if ours; then docker stop "$NODE" >/dev/null; fi
+    ;;
+  reset)
+    if exists && ours; then kind delete cluster -q --name "$CLUSTER" --kubeconfig "$KUBECONFIG"; fi
+    # Docker refuses to remove a network in use.
+    if [[ -f $WORK/.network ]]; then docker network rm kind >/dev/null 2>&1 || true; fi
+    rm -rf "${LAB:?}/work"
+    ;;
+  shell)
+    ours || die "the lab is not running. Run ./lab up kubernetes"
+    cd "$WORK"
+    export PATH=$LAB:$PATH
+    echo "kubectl and helm use the lab cluster here. Run: exercise list"
+    exec bash
+    ;;
+  logs)
+    ours || die "the lab is not running. Run ./lab up kubernetes"
+    kubectl get pods -A
+    kubectl get events -A --sort-by=.lastTimestamp | tail -n 40
+    ;;
+  *)
+    echo "Usage: ./lab up|test|down|reset|shell|logs kubernetes" >&2
+    exit 1
+    ;;
+esac

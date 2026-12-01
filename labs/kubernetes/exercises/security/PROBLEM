@@ -1,0 +1,1 @@
+The namespace enforces the 'restricted' level and rejects the web pods. Make them run without lowering the level.

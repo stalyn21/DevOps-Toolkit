@@ -4,3 +4,4 @@ __pycache__/
 .idea/
 .vscode/
 labs/docker/work/
+labs/kubernetes/work/

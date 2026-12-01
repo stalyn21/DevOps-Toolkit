@@ -1,0 +1,247 @@
+#!/usr/bin/env bash
+# Creates a broken application in its own namespace and checks your repair.
+set -euo pipefail
+
+LAB=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+WORK=${KUBE_LAB_WORK:-$LAB/work}
+PREFIX=${KUBE_LAB_PREFIX:-lab}
+# Always the cluster of the lab, even if your terminal uses another one.
+# shellcheck source=labs/kubernetes/env.sh
+source "$LAB/env.sh"
+NAMES=(image crash service pending oom probe rollout storage rbac network security disruption helm-release helm-chart)
+TIMEOUT=${KUBE_LAB_TIMEOUT:-60}
+
+usage() {
+  cat <<'TEXT'
+Usage: exercise <command> [name]
+
+  list             show the exercises
+  start <name>     create the namespace lab-<name>, and the files in labs/kubernetes/work/<name>
+  restart <name>   delete your work in that exercise and create it again
+  check <name>     verify your solution
+TEXT
+}
+
+die() {
+  echo "error: $*" >&2
+  exit 1
+}
+need() {
+  local message=$1
+  shift
+  "$@" >/dev/null 2>&1 || die "$message"
+}
+k() { kubectl -n "$NS" "$@"; }
+get() { k get "$1" -o "jsonpath=$2"; }
+# fact <resource> <jq condition>
+fact() { k get "$1" -o json | jq -e "$2"; }
+eventually() {
+  local end=$((SECONDS + TIMEOUT))
+  until "$@" >/dev/null 2>&1; do
+    ((SECONDS < end)) || return 1
+    sleep 1
+  done
+}
+rolled() { need "the deployment $1 is not ready" k rollout status "deployment/$1" --timeout="${TIMEOUT}s"; }
+page() { kubectl get --raw "/api/v1/namespaces/$NS/services/$1/proxy/"; }
+serves() { [[ $(page "$1") == "$2" ]]; }
+apply() { k apply -f app.yaml; }
+
+start_image() { apply; }
+check_image() {
+  rolled web
+  need "the image must be busybox:1.37" fact deployment/web '.spec.template.spec.containers[0].image == "busybox:1.37"'
+}
+
+start_crash() { apply; }
+check_crash() {
+  rolled web
+  need "GREETING must come from the ConfigMap" fact deployment/web \
+    '.spec.template.spec.containers[0].env[] | select(.name == "GREETING") | .valueFrom.configMapKeyRef.name == "settings"'
+  need "the page does not show the greeting" eventually serves web:80 "hello from settings"
+}
+
+start_service() { apply; }
+check_service() {
+  need "the service has no ready endpoints, or uses the wrong port" eventually serves web:80 hello
+  need "the service must keep port 80" fact service/web '.spec.ports[0].port == 80'
+}
+
+start_pending() { apply; }
+check_pending() {
+  rolled web
+  need "CPU and memory requests must be kept" fact deployment/web \
+    '.spec.template.spec.containers[0].resources.requests | has("cpu") and has("memory")'
+}
+
+start_oom() { apply; }
+check_oom() {
+  rolled web
+  local limit
+  limit=$(get deployment/web '{.spec.template.spec.containers[0].resources.limits.memory}')
+  [[ $limit =~ ^([0-9]+)([MG])i$ ]] || die "there must be a memory limit, in Mi"
+  if [[ ${BASH_REMATCH[2]} == G ]] || ((BASH_REMATCH[1] > 256)); then die "the limit is excessive: at most 256Mi"; fi
+  need "the program must be the same" fact deployment/web '.spec.template.spec.containers[0].args[0] | contains("80000000")'
+}
+
+start_probe() { apply; }
+check_probe() {
+  need "the liveness probe must be kept" fact deployment/web '.spec.template.spec.containers[0] | has("livenessProbe")'
+  need "once started, liveness must detect a failure within 10 seconds" fact deployment/web \
+    '.spec.template.spec.containers[0].livenessProbe | (.periodSeconds * .failureThreshold) <= 10 and (.initialDelaySeconds // 0) == 0'
+  rolled web
+  need "the container was restarted" fact pods '[.items[] | select(.metadata.deletionTimestamp == null) | .status.containerStatuses[0].restartCount] | add == 0'
+  need "the program must be the same" fact deployment/web '.spec.template.spec.containers[0].args[0] | contains("sleep 25")'
+}
+
+start_rollout() {
+  apply
+  k rollout status deployment/web --timeout="${TIMEOUT}s"
+  get deployment/web '{.metadata.uid}' >.uid
+  k set image deployment/web web=busybox:1.37-does-not-exist
+}
+check_rollout() {
+  rolled web
+  need "the deployment was deleted: there was an outage" test "$(get deployment/web '{.metadata.uid}')" = "$(<.uid)"
+  need "there must be 3 available replicas" fact deployment/web '.status.availableReplicas == 3 and .status.replicas == 3'
+}
+
+start_storage() { apply; }
+check_storage() {
+  local value=$RANDOM
+  need "the claim is not bound" eventually fact pvc/data '.status.phase == "Bound"'
+  rolled db
+  k exec deployment/db -- sh -c "echo $value >/data/check" || die "cannot write in /data"
+  k delete pod -l app=db --wait >/dev/null
+  rolled db
+  need "the data was lost when recreating the pod" test "$(k exec deployment/db -- cat /data/check)" = "$value"
+}
+
+start_rbac() { apply; }
+check_rbac() {
+  local who="system:serviceaccount:$NS:reader" verb
+  can() { [[ $(kubectl auth can-i --as="$who" "$@" 2>/dev/null) == yes ]]; }
+  for verb in get list; do
+    need "reader cannot $verb pods" can "$verb" pods -n "$NS"
+  done
+  if can list secrets -n "$NS"; then die "reader can see secrets"; fi
+  for verb in delete create patch; do
+    if can "$verb" pods -n "$NS"; then die "reader can $verb pods"; fi
+  done
+  if can list pods -n kube-system; then die "reader can see other namespaces"; fi
+}
+
+start_network() { apply; }
+check_network() {
+  local app
+  for app in db api other; do rolled "$app"; done
+  # shellcheck disable=SC2317,SC2329 # called by need and blocked
+  reach() { k exec "deployment/$1" -- wget -qO- -T 2 "http://db:$2/"; }
+  need "api does not reach db on port 8080" eventually reach api 8080
+  # The network takes a moment to apply a policy.
+  # shellcheck disable=SC2317,SC2329 # called by eventually
+  blocked() { ! reach "$@"; }
+  need "other reaches db" eventually blocked other 8080
+  need "api reaches the administration port 9090" eventually blocked api 9090
+  # Rules out that they were blocked by breaking the application.
+  need "db must listen on port 9090" k exec deployment/db -- wget -qO- -T 2 http://127.0.0.1:9090/
+  need "other must keep running wget" k exec deployment/other -- wget -qO- -T 2 http://127.0.0.1:8080/
+}
+
+start_security() {
+  kubectl label namespace "$NS" pod-security.kubernetes.io/enforce=restricted
+  apply
+}
+check_security() {
+  need "the namespace must keep the restricted level" test restricted = \
+    "$(kubectl get namespace "$NS" -o 'jsonpath={.metadata.labels.pod-security\.kubernetes\.io/enforce}')"
+  rolled web
+  need "the page does not answer" eventually serves web:80 hello
+}
+
+start_disruption() { apply; }
+check_disruption() {
+  rolled web
+  need "there must be at least 2 replicas" fact deployment/web '.spec.replicas >= 2'
+  need "the PodDisruptionBudget must be kept" k get pdb web
+  need "the budget must protect at least one pod" eventually fact pdb/web '.status.desiredHealthy >= 1 and .status.expectedPods >= 2'
+  need "the budget still prevents every eviction" eventually fact pdb/web '.status.disruptionsAllowed >= 1'
+}
+
+start_helm_release() {
+  helm install web chart -n "$NS" --wait --timeout "${TIMEOUT}s"
+  ! helm upgrade web chart -n "$NS" --set tag=1.37-does-not-exist --wait --timeout 15s
+}
+check_helm_release() {
+  need "the release is not deployed" test "$(helm status web -n "$NS" -o json | jq -r .info.status)" = deployed
+  need "the history was lost: the release was uninstalled" test "$(helm history web -n "$NS" -o json | jq '.[0].revision == 1 and .[-1].revision >= 3')" = true
+  rolled web
+  need "the page does not answer" eventually serves web:80 hello
+}
+
+start_helm_chart() { :; }
+check_helm_chart() {
+  local release
+  need "helm lint fails" helm lint chart
+  need "the chart does not render" helm template x chart
+  # shellcheck disable=SC2317,SC2329 # called by the trap
+  cleanup() { helm uninstall one two -n "$NS" --ignore-not-found --wait >/dev/null 2>&1 || true; }
+  trap cleanup EXIT
+  cleanup
+  for release in one two; do
+    need "the release '$release' cannot be installed" helm install "$release" chart -n "$NS" --set "greeting=$release" --wait --timeout "${TIMEOUT}s"
+  done
+  need "the two releases share pods" test "$(get service/one-web '{.spec.selector}')" != "$(get service/two-web '{.spec.selector}')"
+  for release in one two; do
+    need "'$release' does not show its own page" eventually serves "$release-web:80" "$release"
+  done
+  need "the resources are not applied to the container" fact deployment/one-web \
+    '.spec.template.spec.containers[0].resources.limits.memory == "32Mi"'
+  need "the upgrade fails" helm upgrade one chart -n "$NS" --set greeting=changed --wait --timeout "${TIMEOUT}s"
+  need "changing the greeting does not reach the pods" eventually serves one-web:80 changed
+  need "upgrading one release changed the other" serves two-web:80 two
+}
+
+main() {
+  local command=${1:-help} name=${2:-} folder
+  if [[ $command == list ]]; then
+    for name in "${NAMES[@]}"; do printf '%-14s %s\n' "$name" "$(<"$LAB/exercises/$name/PROBLEM")"; done
+    return
+  fi
+  if [[ ! $command =~ ^(start|restart|check)$ ]]; then
+    usage
+    [[ $command == help ]]
+    return
+  fi
+  [[ $name =~ ^[a-z-]+$ && " ${NAMES[*]} " == *" $name "* ]] || die "unknown exercise. Run: exercise list"
+  [[ -f $KUBECONFIG ]] || die "run first: ./lab up kubernetes"
+  folder=$WORK/$name
+  NS=$PREFIX-$name
+
+  if [[ $command == check ]]; then
+    [[ -d $folder ]] || die "run first: exercise start $name"
+    cd "$folder"
+    "check_${name//-/_}"
+    echo "Solved: $name"
+    return
+  fi
+  if [[ $command == start && -e $folder ]]; then
+    die "$folder already exists. 'exercise restart $name' deletes it"
+  fi
+  kubectl delete namespace "$NS" --ignore-not-found --wait >/dev/null
+  # ':?' stops the script instead of deleting something else if a variable is empty.
+  rm -rf "${WORK:?}/${name:?}"
+  mkdir -p "$WORK"
+  cp -r "$LAB/exercises/$name" "$folder"
+  rm "$folder/PROBLEM"
+  cd "$folder"
+  kubectl create namespace "$NS" >/dev/null
+  eventually k get serviceaccount default
+  "start_${name//-/_}" >start.log 2>&1 || die "it could not be created: $(tail -n 1 start.log)"
+  rm start.log
+  cat "$LAB/exercises/$name/PROBLEM"
+  echo "Namespace: $NS"
+  echo "Folder: $folder"
+}
+
+main "$@"

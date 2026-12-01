@@ -1,0 +1,63 @@
+image:
+  repository: ""
+  tag: ""
+  # Takes priority over the tag.
+  digest: ""
+  pullPolicy: IfNotPresent
+
+replicas: 2
+port: 8080
+command: []
+
+# Not secret. A change restarts the pods.
+config: {}
+# Name of an existing Secret. Its keys become environment variables.
+secretName: ""
+
+# Requests and memory limit are required. Without a CPU limit there is no throttling.
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 256Mi
+
+probes:
+  startup: { path: /health, periodSeconds: 2, failureThreshold: 60 }
+  readiness: { path: /health, periodSeconds: 5, failureThreshold: 3 }
+  # It must not check dependencies: restarting does not fix them.
+  liveness: { path: /health, periodSeconds: 10, failureThreshold: 3 }
+
+# The image's user, if it is not numeric.
+runAsUser: 10001
+terminationGracePeriodSeconds: 30
+# Time for the load balancers to stop sending requests.
+preStopSleepSeconds: 5
+
+# Runs to completion before the application, with the same image and volumes.
+initCommand: []
+
+# With a ReadWriteOnce disk use a single replica: updates become Recreate.
+persistence:
+  enabled: false
+  size: 1Gi
+  mountPath: /data
+  storageClass: ""
+
+networkPolicy:
+  enabled: true
+  # Who can connect. By default, the pods of the same namespace.
+  from:
+    - podSelector: {}
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 5
+  cpuUtilization: 70
+
+ingress:
+  enabled: false
+  className: ""
+  host: ""
+  tlsSecret: ""

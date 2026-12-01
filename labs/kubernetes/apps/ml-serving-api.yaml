@@ -1,0 +1,15 @@
+# https://github.com/stalyn21/ml-serving-api
+image: { repository: toolkit-ml-serving-api, tag: 1177f5a, pullPolicy: Never }
+# The disk holds the models, and only one node can mount it.
+replicas: 1
+port: 8000
+config:
+  MODEL_DIR: /models
+  OMP_NUM_THREADS: "2"
+secretName: ml-serving-api
+# Trains only if there is no model yet.
+initCommand: [sh, -c, "test -s /models/current.json || fraud-ml train"]
+persistence: { enabled: true, size: 1Gi, mountPath: /models }
+resources:
+  requests: { cpu: 100m, memory: 512Mi }
+  limits: { memory: 1Gi }

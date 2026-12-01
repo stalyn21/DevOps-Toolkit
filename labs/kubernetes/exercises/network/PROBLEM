@@ -1,0 +1,1 @@
+Only api must reach db, and only on port 8080. Now nobody reaches it.

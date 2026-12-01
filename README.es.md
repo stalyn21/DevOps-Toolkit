@@ -16,7 +16,7 @@ Un manual práctico de DevOps con laboratorios que puedes ejecutar. Los comporta
 | Git | [Leer](docs/es/03-git/README.md) | `./lab up git` | Completo |
 | GitHub | [Leer](docs/es/04-github/README.md) | `./lab up github` | Completo |
 | Docker | [Leer](docs/es/05-docker/README.md) | `./lab up docker` | Completo |
-| Kubernetes y Helm | | | Planificado |
+| Kubernetes y Helm | [Leer](docs/es/06-kubernetes/README.md) | `./lab up kubernetes` | Completo |
 | Prometheus y Grafana | | | Planificado |
 | Logs y trazas | | | Planificado |
 | Seguridad y operaciones | | | Planificado |
@@ -44,7 +44,7 @@ Trabajar con un laboratorio:
 ./lab reset ssh       # eliminarlo, incluido tu trabajo
 ```
 
-Cada laboratorio es independiente, con su propia red y volúmenes, y no publica puertos salvo que su guía lo indique. El de Docker es la excepción: sus ejercicios corren en tu propio Docker, con el prefijo `toolkit-docker`.
+Cada laboratorio es independiente, con su propia red y volúmenes, y no publica puertos salvo que su guía lo indique. Hay dos excepciones: los ejercicios del laboratorio de Docker corren en tu propio Docker, con el prefijo `toolkit-docker`, y el de Kubernetes crea un clúster de kind, cuyo nodo es un contenedor privilegiado. Sin nombres, `./lab up` omite los laboratorios cuyas herramientas no estén instaladas.
 
 ## Estructura
 

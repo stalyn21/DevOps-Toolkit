@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Deploys real applications in the lab, with the chart of templates/helm/app.
+set -euo pipefail
+
+LAB=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+PREFIX=${KUBE_LAB_PREFIX:-lab}
+# shellcheck source=labs/kubernetes/env.sh
+source "$LAB/env.sh"
+# The exact version of each application.
+declare -A SOURCE=(
+  [web-server]=https://github.com/stalyn21/webServer.git#bb4a717add1961cda1a279fb4b26ad20dd735405
+  [ml-serving-api]=https://github.com/stalyn21/ml-serving-api.git#1177f5a7e90a02994dce6a4f0ae5224dee993d07
+)
+
+die() {
+  echo "error: $*" >&2
+  exit 1
+}
+random() { head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
+# The secrets are generated once, and read from stdin so they do not appear in 'ps'.
+secret() {
+  if k get secret "$name" >/dev/null 2>&1; then return; fi
+  k create secret generic "$name" --from-env-file=/dev/stdin >/dev/null
+}
+
+command=${1:-} name=${2:-}
+if [[ ! $command =~ ^(up|down)$ || -z ${SOURCE[${name:-none}]:-} ]]; then
+  echo "Usage: app up|down web-server|ml-serving-api" >&2
+  exit 2
+fi
+[[ -f $KUBECONFIG ]] || die "run first: ./lab up kubernetes"
+NS=$PREFIX-$name
+k() { kubectl -n "$NS" "$@"; }
+
+if [[ $command == down ]]; then
+  kubectl delete namespace "$NS" --ignore-not-found
+  exit
+fi
+
+image=toolkit-$name:$(sed -n 's/^image:.* tag: \([0-9a-f]*\),.*/\1/p' "$LAB/apps/$name.yaml")
+if ! docker exec toolkit-control-plane crictl inspecti -q "$image" >/dev/null 2>&1; then
+  docker buildx build -q --load --provenance=false -t "$image" "${SOURCE[$name]}" >/dev/null
+  kind load docker-image -q --name toolkit "$image"
+fi
+kubectl create namespace "$NS" --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+kubectl label --overwrite namespace "$NS" pod-security.kubernetes.io/enforce=restricted >/dev/null
+if [[ $name == web-server ]]; then
+  printf 'JWT_SECRET=%s\nMONGODB_URI=mongodb://mongo:27017/web-server\n' "$(random)" | secret
+  k apply -f "$LAB/apps/mongo.yaml" >/dev/null
+  k rollout status statefulset/mongo --timeout=5m >/dev/null
+else
+  printf 'API_KEY=%s\n' "$(random)" | secret
+fi
+helm upgrade --install "$name" "$LAB/../../templates/helm/app" -n "$NS" -f "$LAB/apps/$name.yaml" \
+  --rollback-on-failure --timeout 5m >/dev/null
+echo "Ready. Run: kubectl -n $NS port-forward service/$name 8080:80"

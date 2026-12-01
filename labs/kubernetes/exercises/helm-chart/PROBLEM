@@ -1,0 +1,1 @@
+The chart cannot be installed. Fix it: it must allow two releases in the same namespace, apply its resources, and restart the pods when the greeting changes.

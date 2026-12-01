@@ -30,6 +30,9 @@ remove_resources() {
 }
 
 case ${1:-} in
+  available)
+    docker buildx version >/dev/null 2>&1 || { echo "needs: docker buildx"; exit 1; }
+    ;;
   up)
     docker buildx version >/dev/null 2>&1 || { echo "error: this lab needs docker buildx" >&2; exit 1; }
     mkdir -p "$WORK"

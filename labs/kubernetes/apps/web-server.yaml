@@ -1,0 +1,12 @@
+# https://github.com/stalyn21/webServer
+image: { repository: toolkit-web-server, tag: bb4a717, pullPolicy: Never }
+port: 7070
+runAsUser: 1000
+config:
+  PORT: "7070"
+  LOG_LEVEL: info
+secretName: web-server
+probes:
+  startup: { path: /health/ready, periodSeconds: 2, failureThreshold: 60 }
+  readiness: { path: /health/ready, periodSeconds: 5, failureThreshold: 3 }
+  liveness: { path: /health/live, periodSeconds: 10, failureThreshold: 3 }

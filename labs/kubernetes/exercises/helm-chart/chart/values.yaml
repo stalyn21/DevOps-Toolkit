@@ -1,0 +1,8 @@
+greeting: hello
+replicas: 1
+resources:
+  requests:
+    cpu: 10m
+    memory: 16Mi
+  limits:
+    memory: 32Mi

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["image", "resources"],
+  "properties": {
+    "image": {
+      "type": "object",
+      "required": ["repository"],
+      "properties": {
+        "repository": { "type": "string", "minLength": 1 },
+        "tag": { "type": "string", "not": { "const": "latest" } },
+        "digest": { "type": "string", "pattern": "^(sha256:[0-9a-f]{64})?$" }
+      },
+      "anyOf": [
+        { "properties": { "tag": { "minLength": 1 } }, "required": ["tag"] },
+        { "properties": { "digest": { "minLength": 1 } }, "required": ["digest"] }
+      ]
+    },
+    "replicas": { "type": "integer", "minimum": 0 },
+    "port": { "type": "integer", "minimum": 1024, "maximum": 65535 },
+    "config": { "type": "object", "additionalProperties": { "type": "string" } },
+    "runAsUser": { "type": "integer", "minimum": 1 },
+    "resources": {
+      "type": "object",
+      "required": ["requests", "limits"],
+      "properties": {
+        "requests": { "type": "object", "required": ["cpu", "memory"] },
+        "limits": { "type": "object", "required": ["memory"] }
+      }
+    }
+  }
+}

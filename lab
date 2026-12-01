@@ -98,6 +98,19 @@ main() {
   mapfile -t labs <<<"$selected"
   require_docker
 
+  # Without names, the labs whose tools are not installed are skipped.
+  if [[ $command == up ]] && ((named == 0)); then
+    local reason ready=()
+    for lab in "${labs[@]}"; do
+      if [[ ! -x $LABS/$lab/run ]] || reason=$("$LABS/$lab/run" available 2>&1); then
+        ready+=("$lab")
+      else
+        echo "skipping $lab: $reason" >&2
+      fi
+    done
+    labs=("${ready[@]}")
+  fi
+
   for lab in "${labs[@]}"; do
     if [[ -x $LABS/$lab/run && $command =~ ^(up|down|reset|shell|logs)$ ]]; then
       "$LABS/$lab/run" "$command"

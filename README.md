@@ -16,7 +16,7 @@ A practical DevOps handbook with labs you can run. The main behaviors of each la
 | Git | [Read](docs/en/03-git/README.md) | `./lab up git` | Complete |
 | GitHub | [Read](docs/en/04-github/README.md) | `./lab up github` | Complete |
 | Docker | [Read](docs/en/05-docker/README.md) | `./lab up docker` | Complete |
-| Kubernetes and Helm | | | Planned |
+| Kubernetes and Helm | [Read](docs/en/06-kubernetes/README.md) | `./lab up kubernetes` | Complete |
 | Prometheus and Grafana | | | Planned |
 | Logs and traces | | | Planned |
 | Security and operations | | | Planned |
@@ -44,7 +44,7 @@ Work with a lab:
 ./lab reset ssh       # delete it, including your work
 ```
 
-Each lab is independent, with its own network and volumes, and publishes no ports unless its guide says so. The Docker lab is the exception: its exercises run in your own Docker, with the prefix `toolkit-docker`.
+Each lab is independent, with its own network and volumes, and publishes no ports unless its guide says so. There are two exceptions: the exercises of the Docker lab run in your own Docker, with the prefix `toolkit-docker`, and the Kubernetes lab creates a kind cluster, whose node is a privileged container. Without names, `./lab up` skips the labs whose tools are not installed.
 
 ## Structure
 
