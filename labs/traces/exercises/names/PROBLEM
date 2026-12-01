@@ -1,0 +1,1 @@
+Each order and each user creates a different span name. Use the template of the route (GET /orders/{id}), with the detail in http.route, url.path, and order.id or user.id.

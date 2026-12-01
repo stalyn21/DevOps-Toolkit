@@ -2,7 +2,7 @@
 # Starts a second copy of the lab for its test, so yours and its data are not touched.
 LAB_COMPOSE_PROJECT=$LAB_COMPOSE_PROJECT-test
 export LAB_NETWORK=$LAB_COMPOSE_PROJECT-observability
-export PROMETHEUS_PORT=0 ALERTMANAGER_PORT=0 GRAFANA_PORT=0
+export PROMETHEUS_PORT=0 ALERTMANAGER_PORT=0 GRAFANA_PORT=0 LOKI_PORT=0 TEMPO_PORT=0 OTLP_PORT=0
 stack() { docker compose -p "$LAB_COMPOSE_PROJECT" -f "$LAB_DIR/compose.yml" "$@"; }
 remove_stack() {
   stack down -v >/dev/null 2>&1 || true

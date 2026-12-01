@@ -1,0 +1,1 @@
+The successful checks of /health fill the logs. Discard them, but not their errors nor anything else.

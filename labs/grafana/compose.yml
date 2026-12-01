@@ -16,18 +16,22 @@ services:
     volumes:
       - home:/home/dev
 
-  app-1: &app
+  app-1:
     <<: *limits
     build: ../shop
     image: toolkit-shop
+  # The image is built once, in app-1.
   app-2:
-    <<: *app
+    <<: *limits
+    image: toolkit-shop
+    pull_policy: never
     depends_on: [app-1]
 
   metrics:
     <<: *limits
     image: prom/prometheus:v3.16.0
-    command: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.path=/prometheus, --storage.tsdb.retention.time=2d]
+    command: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.path=/prometheus, --storage.tsdb.retention.time=2d, --enable-feature=exemplar-storage]
+    networks: [default, observability]
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - metrics:/prometheus
@@ -60,6 +64,7 @@ services:
     volumes:
       - ../../templates/grafana/provisioning/datasources/prometheus.yml:/etc/grafana/provisioning/datasources/prometheus.yml:ro
       - ../../templates/grafana/provisioning/dashboards/files.yml:/etc/grafana/provisioning/dashboards/files.yml:ro
+      - ../../templates/grafana/provisioning/datasources/correlations.yml:/etc/grafana/provisioning/datasources/correlations.yml:ro
       - ./datasource.yml:/etc/grafana/provisioning/datasources/lab.yml:ro
       - ../../templates/grafana/dashboards:/etc/grafana/dashboards:ro
       - grafana:/var/lib/grafana

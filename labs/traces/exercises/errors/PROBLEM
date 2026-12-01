@@ -1,0 +1,1 @@
+service.py answers 500 and its span looks correct. Mark the real errors and record the exceptions. A 404 is not an error of the server, nor is a retry that ends well.

@@ -1,0 +1,28 @@
+# A single Tempo, with its data on disk. For several nodes, use object storage.
+server:
+  http_listen_port: 3200
+  log_level: warn
+
+# Adjusts the garbage collector to the memory limit of the container.
+memory: { automemlimit_enabled: true, automemlimit_ratio: 0.7 }
+
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        grpc: { endpoint: '0.0.0.0:4317' }
+
+storage:
+  trace:
+    backend: local
+    local: { path: /var/tempo/blocks }
+    wal: { path: /var/tempo/wal }
+    # The default, 1 MB per column, is for remote storage: on a local disk it only uses memory.
+    search: { read_buffer_size_bytes: 65536, read_buffer_count: 4 }
+
+usage_report:
+  reporting_enabled: false
+
+backend_worker:
+  compaction:
+    block_retention: 168h

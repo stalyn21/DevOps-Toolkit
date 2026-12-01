@@ -1,0 +1,35 @@
+# From a metric to its trace, and from the trace to its logs and back.
+apiVersion: 1
+datasources:
+  - name: Loki
+    uid: loki
+    type: loki
+    url: http://loki:3100
+    editable: false
+    jsonData:
+      derivedFields:
+        - name: Trace
+          matcherType: label
+          matcherRegex: trace_id
+          datasourceUid: tempo
+          url: $${__value.raw}
+
+  - name: Tempo
+    uid: tempo
+    type: tempo
+    url: http://tempo:3200
+    editable: false
+    jsonData:
+      nodeGraph: { enabled: true }
+      tracesToLogsV2:
+        datasourceUid: loki
+        spanStartTimeShift: -5m
+        spanEndTimeShift: 5m
+        customQuery: true
+        query: '{service_name="$${__span.tags["service.name"]}"} | trace_id="$${__trace.traceId}"'
+      tracesToMetrics:
+        datasourceUid: prometheus
+        tags: [{ key: service.name, value: service_name }]
+        queries:
+          - name: Requests
+            query: sum by (span_name) (rate(traces_span_metrics_calls_total{$$__tags}[5m]))

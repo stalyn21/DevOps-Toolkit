@@ -1,0 +1,1 @@
+{ resource.service.name = "payments" } && { duration > 500ms } && { status = error }

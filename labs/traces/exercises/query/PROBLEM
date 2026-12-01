@@ -1,0 +1,1 @@
+query.traceql must find the traces in which 'payments' took more than 500ms and ended with an error, in the same span.

@@ -1,0 +1,1 @@
+query.logql must return the requests of the job 'shop' with a 5xx status, and returns much more.

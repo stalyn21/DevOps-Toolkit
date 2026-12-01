@@ -18,18 +18,21 @@ services:
     volumes:
       - home:/home/dev
 
-  shop-1: &shop
+  shop-1:
     <<: *limits
     build: ../shop
     image: toolkit-shop
     environment: { USERS: 1000 }
-  shop-2:
-    <<: *shop
+  # The image is built once, in shop-1.
+  shop-2: &shop
+    <<: *limits
+    image: toolkit-shop
+    pull_policy: never
+    environment: { USERS: 1000 }
     depends_on: [shop-1]
   inbox:
     <<: *shop
     environment: { RATE: 0 }
-    depends_on: [shop-1]
 
   prometheus:
     <<: *limits

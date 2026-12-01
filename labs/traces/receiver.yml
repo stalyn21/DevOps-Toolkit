@@ -1,0 +1,11 @@
+# Only for the checks: it writes everything it receives to a file.
+receivers:
+  otlp:
+    protocols:
+      http: { endpoint: '127.0.0.1:4398' }
+exporters:
+  file: { path: '${env:OUTPUT}', flush_interval: 100ms }
+service:
+  telemetry: { logs: { level: error }, metrics: { level: none } }
+  pipelines:
+    traces: { receivers: [otlp], exporters: [file] }

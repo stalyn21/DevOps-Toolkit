@@ -1,0 +1,1 @@
+query.traceql must find the traces in which a failure of 'payments' reaches the 'gateway': both with an error, and payments somewhere below the gateway.

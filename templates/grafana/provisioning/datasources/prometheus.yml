@@ -10,3 +10,6 @@ datasources:
       httpMethod: POST
       # The same as scrape_interval: $__rate_interval depends on it.
       timeInterval: ${SCRAPE_INTERVAL}
+      # The points of a histogram lead to a trace.
+      exemplarTraceIdDestinations:
+        - { name: trace_id, datasourceUid: tempo }

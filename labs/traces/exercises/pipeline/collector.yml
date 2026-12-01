@@ -1,0 +1,26 @@
+# OTLP_PORT and DESTINATION are defined by the check.
+receivers:
+  otlp:
+    protocols:
+      http: { endpoint: '127.0.0.1:${env:OTLP_PORT}' }
+
+processors:
+  memory_limiter: { check_interval: 1s, limit_mib: 200 }
+  batch: { timeout: 200ms }
+  resource:
+    attributes:
+      - { key: deployment.environment.name, value: production, action: upsert }
+
+exporters:
+  otlp_http:
+    endpoint: ${env:DESTINATION}
+  debug: {}
+
+service:
+  telemetry:
+    logs: { level: error }
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch, memory_limiter]
+      exporters: [debug]

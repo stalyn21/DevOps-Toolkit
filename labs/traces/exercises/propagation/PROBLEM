@@ -1,0 +1,1 @@
+A request that goes through gateway and orders appears as separate traces. Make it a single one, that also continues that of whoever calls the gateway.

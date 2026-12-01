@@ -1,0 +1,1 @@
+shop_log.py writes text that machines cannot read. Make each event a line of JSON with ts (ISO 8601, UTC), level (lower case), message, the fields of the event, and exception if there is one.

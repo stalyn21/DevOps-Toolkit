@@ -1,0 +1,1 @@
+query.logql must count the 5xx of the job 'shop' in the last 5 minutes, by route, with only that label.

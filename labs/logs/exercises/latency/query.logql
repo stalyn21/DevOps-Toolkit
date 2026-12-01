@@ -1,0 +1,1 @@
+avg_over_time({job="shop"} | json | unwrap duration_ms [5m])

@@ -1,0 +1,1 @@
+The logs do not say which trace they belong to. Add trace_id and span_id to those that are inside of an operation.

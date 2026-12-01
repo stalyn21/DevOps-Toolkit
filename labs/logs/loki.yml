@@ -1,0 +1,14 @@
+# Only for the checks: it starts in the container and is deleted when they finish.
+auth_enabled: false
+server: { http_listen_address: 127.0.0.1, http_listen_port: 3199, grpc_listen_address: 127.0.0.1, grpc_listen_port: 3198, log_level: error }
+common:
+  path_prefix: ${DATA}
+  replication_factor: 1
+  instance_addr: 127.0.0.1
+  ring: { instance_addr: 127.0.0.1, kvstore: { store: inmemory } }
+  storage: { filesystem: { chunks_directory: '${DATA}/chunks', rules_directory: '${DATA}/rules' } }
+schema_config:
+  configs:
+    - { from: '2024-04-01', store: tsdb, object_store: filesystem, schema: v13, index: { prefix: index_, period: 24h } }
+limits_config: { reject_old_samples: false, max_global_streams_per_user: 0, discover_service_name: [], discover_log_levels: false, volume_enabled: false }
+analytics: { reporting_enabled: false }

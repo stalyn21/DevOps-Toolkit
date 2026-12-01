@@ -1,0 +1,91 @@
+# gateway ── orders ── payments ──(OTLP)── collector ── tempo, and loki if its lab is running
+x-limits: &limits
+  init: true
+  stop_grace_period: 2s
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  mem_limit: 256m
+  pids_limit: 200
+
+services:
+  client:
+    <<: *limits
+    build: .
+    image: toolkit-traces
+    hostname: traces-lab
+    cpus: 2
+    mem_limit: 768m
+    volumes:
+      - home:/home/dev
+    # Neither Tempo nor the collector have a shell to check themselves.
+    healthcheck:
+      test: [CMD-SHELL, 'curl -fsS http://tempo:3200/ready && curl -fsS http://collector:13133/']
+      interval: 3s
+      retries: 40
+    depends_on: [tempo, collector]
+
+  gateway:
+    <<: *limits
+    image: toolkit-traces
+    pull_policy: never
+    command: [python, -u, /opt/store.py]
+    environment: &telemetry
+      PYTHONPATH: /opt/templates
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://collector:4318
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment.name=lab,service.version=1.0.0
+      ROLE: gateway
+      OTEL_SERVICE_NAME: gateway
+    volumes: &code
+      - ../../templates/traces/telemetry.py:/opt/templates/telemetry.py:ro
+    depends_on: [client, orders]
+  orders:
+    <<: *limits
+    image: toolkit-traces
+    pull_policy: never
+    command: [python, -u, /opt/store.py]
+    environment: { <<: *telemetry, ROLE: orders, OTEL_SERVICE_NAME: orders }
+    volumes: *code
+    depends_on: [client, payments]
+  payments:
+    <<: *limits
+    image: toolkit-traces
+    pull_policy: never
+    command: [python, -u, /opt/store.py]
+    environment: { <<: *telemetry, ROLE: payments, OTEL_SERVICE_NAME: payments }
+    volumes: *code
+    depends_on: [client]
+
+  collector:
+    <<: *limits
+    image: otel/opentelemetry-collector-contrib:0.166.0
+    mem_limit: 384m
+    command: [--config=/etc/collector.yml]
+    networks:
+      default:
+      observability:
+        # The name by which the Grafana lab reads its metrics.
+        aliases: [otel-collector]
+    volumes:
+      - ../../templates/traces/collector.yml:/etc/collector.yml:ro
+    depends_on: [tempo]
+
+  tempo:
+    <<: *limits
+    image: grafana/tempo:3.1.1
+    mem_limit: 512m
+    command: [-config.file=/etc/tempo.yml]
+    ports: ['127.0.0.1:${TEMPO_PORT:-13200}:3200']
+    networks: [default, observability]
+    volumes:
+      - ../../templates/traces/tempo.yml:/etc/tempo.yml:ro
+      - tempo:/var/tempo
+
+networks:
+  # Shared by the observability labs, so that Grafana sees them.
+  observability:
+    name: ${LAB_NETWORK:?start it with ./lab}
+    external: true
+
+volumes:
+  home:
+  tempo:

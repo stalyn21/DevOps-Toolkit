@@ -1,0 +1,24 @@
+// LOG_PATH and LOKI_URL are defined by the check.
+local.file_match "shop" {
+  path_targets = [{ __path__ = coalesce(sys.env("LOG_PATH"), "/tmp/*.log"), job = "shop" }]
+  sync_period  = "1s"
+}
+
+loki.source.file "shop" {
+  targets    = local.file_match.shop.targets
+  forward_to = [loki.process.shop.receiver]
+}
+
+loki.process "shop" {
+  forward_to = [loki.write.default.receiver]
+
+  stage.static_labels {
+    values = { service = "shop" }
+  }
+}
+
+loki.write "default" {
+  endpoint {
+    url = coalesce(sys.env("LOKI_URL"), "http://loki:3100/loki/api/v1/push")
+  }
+}

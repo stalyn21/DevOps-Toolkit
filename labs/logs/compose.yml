@@ -1,0 +1,67 @@
+# shop ──(file)── alloy ── loki
+x-limits: &limits
+  init: true
+  stop_grace_period: 2s
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  mem_limit: 256m
+  pids_limit: 200
+
+services:
+  client:
+    <<: *limits
+    build: .
+    image: toolkit-logs
+    hostname: logs-lab
+    cpus: 2
+    mem_limit: 768m
+    volumes:
+      - home:/home/dev
+    # Loki has no shell to check itself.
+    healthcheck:
+      test: [CMD, curl, -fsS, 'http://loki:3100/ready']
+      interval: 3s
+      retries: 40
+    depends_on: [loki]
+
+  shop:
+    <<: *limits
+    image: toolkit-logs
+    pull_policy: never
+    command: [python3, -u, /opt/writer.py]
+    volumes:
+      - logs:/logs
+    depends_on: [client]
+
+  alloy:
+    <<: *limits
+    image: toolkit-logs
+    pull_policy: never
+    mem_limit: 512m
+    command: [alloy, run, --storage.path=/tmp/alloy, --disable-reporting, /etc/lab.alloy]
+    volumes:
+      - ../../templates/logs/config.alloy:/etc/lab.alloy:ro
+      - logs:/logs:ro
+    depends_on: [client]
+
+  loki:
+    <<: *limits
+    image: grafana/loki:3.7.11
+    mem_limit: 512m
+    command: [-config.file=/etc/loki/lab.yml]
+    ports: ['127.0.0.1:${LOKI_PORT:-13100}:3100']
+    networks: [default, observability]
+    volumes:
+      - ../../templates/logs/loki.yml:/etc/loki/lab.yml:ro
+      - loki:/loki
+
+networks:
+  # Shared by the observability labs, so that Grafana sees them.
+  observability:
+    name: ${LAB_NETWORK:?start it with ./lab}
+    external: true
+
+volumes:
+  home:
+  logs:
+  loki:

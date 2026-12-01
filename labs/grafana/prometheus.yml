@@ -4,3 +4,7 @@ scrape_configs:
   - job_name: shop
     static_configs:
       - targets: [app-1:8080, app-2:8080]
+  # Answers if the traces lab is running.
+  - job_name: traces
+    static_configs:
+      - targets: [otel-collector:8889]

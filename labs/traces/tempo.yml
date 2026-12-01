@@ -1,0 +1,8 @@
+# Only for the checks: it starts in the container and is deleted when they finish.
+server: { http_listen_address: 127.0.0.1, http_listen_port: 3299, grpc_listen_address: 127.0.0.1, grpc_listen_port: 9098, log_level: error }
+internal_server: { enable: false }
+distributor: { receivers: { otlp: { protocols: { http: { endpoint: '127.0.0.1:4397' } } } } }
+storage: { trace: { backend: local, local: { path: '${DATA}/blocks' }, wal: { path: '${DATA}/wal' } } }
+live_store: { wal: { path: '${DATA}/live' }, shutdown_marker_dir: '${DATA}/marker' }
+backend_scheduler: { local_work_path: '${DATA}/work' }
+usage_report: { reporting_enabled: false }

@@ -1,0 +1,1 @@
+{ resource.service.name = "gateway" && status = error } && { resource.service.name = "payments" }

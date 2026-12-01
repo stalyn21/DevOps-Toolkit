@@ -1,0 +1,57 @@
+// Reads the files of the shop and sends them to Loki.
+local.file_match "shop" {
+  path_targets = [{ __path__ = coalesce(sys.env("LOG_PATH"), "/logs/*.log"), job = "shop" }]
+  sync_period  = "2s"
+}
+
+loki.source.file "shop" {
+  targets    = local.file_match.shop.targets
+  forward_to = [loki.process.shop.receiver]
+}
+
+loki.process "shop" {
+  forward_to = [loki.write.default.receiver]
+
+  // A line that does not start with '{' belongs to the previous one.
+  stage.multiline {
+    firstline     = "^\\{"
+    max_wait_time = "1s"
+  }
+
+  // Before anything else, so that no later stage sees the secret.
+  stage.replace {
+    expression = "(?i)(?:bearer\\s+|(?:password|token|api_key)\\\\?\"?\\s*[=:]\\s*\\\\?\"?)([^\\s\"\\\\&,]+)"
+    replace    = "[REDACTED]"
+  }
+
+  stage.json {
+    expressions = { level = "", service = "", trace_id = "", ts = "" }
+  }
+
+  // The moment of the event, not that of the reading.
+  stage.timestamp {
+    source = "ts"
+    format = "RFC3339Nano"
+  }
+
+  // Few values: labels.
+  stage.labels {
+    values = { level = "", service = "" }
+  }
+
+  // Many values: structured metadata, which can be searched and creates no streams.
+  stage.structured_metadata {
+    values = { trace_id = "" }
+  }
+
+  // The name of the file changes on each rotation.
+  stage.label_drop {
+    values = ["filename"]
+  }
+}
+
+loki.write "default" {
+  endpoint {
+    url = coalesce(sys.env("LOKI_URL"), "http://loki:3100/loki/api/v1/push")
+  }
+}

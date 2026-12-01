@@ -1,0 +1,1 @@
+query.logql must calculate the p95 of duration_ms of the job 'shop' in the last 5 minutes, by route, with only that label.

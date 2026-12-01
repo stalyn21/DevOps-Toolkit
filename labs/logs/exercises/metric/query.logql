@@ -1,0 +1,1 @@
+sum by (route) (rate({job="shop"} |= "error" [5m]))
