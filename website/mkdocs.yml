@@ -1,0 +1,72 @@
+# The site of the guide in English. mkdocs.es.yml builds the Spanish one.
+site_name: DevOps Toolkit
+site_description: A practical DevOps handbook with labs you can run.
+site_url: https://stalyn21.github.io/DevOps-Toolkit/en/
+repo_url: https://github.com/stalyn21/DevOps-Toolkit
+repo_name: stalyn21/DevOps-Toolkit
+edit_uri: edit/main/docs/en/
+docs_dir: ../docs/en
+site_dir: ../build/site/en
+strict: true
+validation:
+  links:
+    absolute_links: warn
+    unrecognized_links: warn
+    anchors: warn
+
+theme:
+  name: material
+  language: en
+  custom_dir: overrides
+  features:
+    - navigation.indexes
+    - navigation.footer
+    - navigation.top
+    - search.highlight
+    - search.suggest
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
+
+plugins:
+  - search:
+      lang: en
+
+hooks:
+  - hooks.py
+
+extra:
+  alternate:
+    - name: English
+      link: /DevOps-Toolkit/en/
+      lang: en
+    - name: Español
+      link: /DevOps-Toolkit/es/
+      lang: es
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format

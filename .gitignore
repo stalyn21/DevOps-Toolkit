@@ -5,3 +5,4 @@ __pycache__/
 .vscode/
 labs/docker/work/
 labs/kubernetes/work/
+build/

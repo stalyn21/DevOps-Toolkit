@@ -1,0 +1,23 @@
+# The site of the guide in Spanish: the same as mkdocs.yml, in this language.
+INHERIT: mkdocs.yml
+site_description: Un manual práctico de DevOps con laboratorios que puedes ejecutar.
+site_url: https://stalyn21.github.io/DevOps-Toolkit/es/
+edit_uri: edit/main/docs/es/
+docs_dir: ../docs/es
+site_dir: ../build/site/es
+theme:
+  language: es
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/weather-night
+        name: Modo oscuro
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/weather-sunny
+        name: Modo claro
+plugins:
+  - search:
+      lang: es

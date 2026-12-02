@@ -1,0 +1,49 @@
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths: [docs/**, website/**, README.md, README.es.md, .github/workflows/pages.yml]
+  workflow_dispatch:
+
+permissions: {}
+
+# A new version replaces the one being published, but never cuts a deployment.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Install MkDocs, only the versions and hashes of requirements.txt
+        run: |
+          python3 -m venv /tmp/site
+          /tmp/site/bin/pip install --quiet --require-hashes --only-binary=:all: -r website/requirements.txt
+      - name: Build both languages, failing on any broken link or anchor
+        env:
+          NO_MKDOCS_2_WARNING: "1"
+        run: |
+          /tmp/site/bin/mkdocs build --strict -f website/mkdocs.yml
+          /tmp/site/bin/mkdocs build --strict -f website/mkdocs.es.yml
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: build/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write # publishes the site
+      id-token: write # proves to Pages that the deployment comes from this workflow
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

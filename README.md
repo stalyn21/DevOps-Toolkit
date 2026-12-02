@@ -3,7 +3,7 @@
 [![CI](https://github.com/stalyn21/DevOps-Toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/stalyn21/DevOps-Toolkit/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**[Versión en español](README.es.md)**
+**[Versión en español](README.es.md)** · **[Read it online](https://stalyn21.github.io/DevOps-Toolkit/en/)**
 
 A practical DevOps handbook with labs you can run. The main behaviors of each lab are checked automatically.
 
@@ -54,7 +54,8 @@ Each lab is independent, with its own network and volumes, and publishes no port
 ├── docs/en, docs/es    the same pages in both languages
 ├── labs/               one folder per lab
 ├── templates/          files ready to copy
-└── scripts/            documentation checks
+├── website/            the site, built from docs/
+└── scripts/            documentation and version checks
 ```
 
 ## Quality checks
@@ -62,10 +63,12 @@ Each lab is independent, with its own network and volumes, and publishes no port
 ```bash
 python3 scripts/check_docs.py
 python3 -m unittest discover -s scripts
+python3 scripts/versions.py            # each pinned version is the same everywhere
+python3 scripts/versions.py outdated   # newer versions published
 ./lab test
 ```
 
-Both languages must have the same pages, headings and commands, links must resolve and shell examples must parse.
+Both languages must have the same pages, headings and commands, links must resolve and shell examples must parse. Every image, tool, package and action has a fixed version, the same in every file that uses it; once a month, a workflow reports the ones that have a newer release.
 
 ## License
 

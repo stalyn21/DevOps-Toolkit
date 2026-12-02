@@ -3,7 +3,7 @@
 [![CI](https://github.com/stalyn21/DevOps-Toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/stalyn21/DevOps-Toolkit/actions/workflows/ci.yml)
 [![Licencia: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**[English version](README.md)**
+**[English version](README.md)** · **[Leer en línea](https://stalyn21.github.io/DevOps-Toolkit/es/)**
 
 Un manual práctico de DevOps con laboratorios que puedes ejecutar. Los comportamientos principales de cada laboratorio se comprueban automáticamente.
 
@@ -54,7 +54,8 @@ Cada laboratorio es independiente, con su propia red y volúmenes, y no publica 
 ├── docs/en, docs/es    las mismas páginas en ambos idiomas
 ├── labs/               una carpeta por laboratorio
 ├── templates/          archivos listos para copiar
-└── scripts/            comprobaciones de la documentación
+├── website/            el sitio, generado desde docs/
+└── scripts/            comprobaciones de la documentación y las versiones
 ```
 
 ## Controles de calidad
@@ -62,10 +63,12 @@ Cada laboratorio es independiente, con su propia red y volúmenes, y no publica 
 ```bash
 python3 scripts/check_docs.py
 python3 -m unittest discover -s scripts
+python3 scripts/versions.py            # cada versión fijada es igual en todas partes
+python3 scripts/versions.py outdated   # versiones nuevas publicadas
 ./lab test
 ```
 
-Ambos idiomas deben tener las mismas páginas, secciones y comandos; los enlaces deben existir y los ejemplos de shell deben ser válidos.
+Ambos idiomas deben tener las mismas páginas, secciones y comandos; los enlaces deben existir y los ejemplos de shell deben ser válidos. Cada imagen, herramienta, paquete y acción tiene una versión fija, la misma en todos los archivos que la usan; una vez al mes, un workflow informa de las que tienen una versión nueva.
 
 ## Licencia
 
