@@ -1,0 +1,1 @@
+restore.sh FILE DATABASE accepts damaged backups and destroys what exists. Follow the contract written in the file.

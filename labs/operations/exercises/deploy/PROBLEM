@@ -1,0 +1,1 @@
+switch.sh COLOR changes the traffic from blue to green (or back), and loses requests. Follow the contract written in the file.

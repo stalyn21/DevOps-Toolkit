@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Copies a program that fails in production to ~/work and checks your repair.
+set -euo pipefail
+
+WORK=~/work
+SOURCE=/opt/exercises
+NAMES=(incident retry breaker idempotency shutdown deploy backup restore archive pitr locks migration)
+
+usage() {
+  cat <<'TEXT'
+Usage: exercise <command> [name]
+
+  list             show the exercises
+  start <name>     copy the exercise to ~/work/<name>
+  restart <name>   discard your changes and copy it again
+  check <name>     verify your solution
+TEXT
+}
+
+die() {
+  echo "error: $*" >&2
+  exit 1
+}
+
+main() {
+  local command=${1:-help} name=${2:-}
+  if [[ $command == list ]]; then
+    for name in "${NAMES[@]}"; do printf '%-12s %s\n' "$name" "$(<"$SOURCE/$name/PROBLEM")"; done
+    return
+  fi
+  if [[ ! $command =~ ^(start|restart|check)$ ]]; then
+    usage
+    [[ $command == help ]]
+    return
+  fi
+  [[ $name =~ ^[a-z]+$ && " ${NAMES[*]} " == *" $name "* ]] || die "unknown exercise. Run: exercise list"
+
+  mkdir -p "$WORK"
+  local folder="$WORK/$name"
+  if [[ $command == check ]]; then
+    [[ -d $folder ]] || die "run first: exercise start $name"
+    python3 -I /opt/verify.py "$name" "$folder"
+    return
+  fi
+  if [[ $command == start && -e $folder ]]; then
+    die "$folder already exists. 'exercise restart $name' deletes it"
+  fi
+  # ':?' stops the script instead of deleting something else if a variable is empty.
+  rm -rf "${WORK:?}/${name:?}"
+  cp -r "$SOURCE/$name" "$folder"
+  rm "$folder/PROBLEM"
+  python3 -I /opt/verify.py "$name" "$folder" prepare
+  cat "$SOURCE/$name/PROBLEM"
+  echo "Folder: $folder"
+}
+
+main "$@"

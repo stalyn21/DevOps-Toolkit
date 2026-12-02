@@ -1,0 +1,1 @@
+pay.py charges twice when the client retries. Follow the contract written in the file.

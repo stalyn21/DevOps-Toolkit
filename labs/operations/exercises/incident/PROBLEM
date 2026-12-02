@@ -1,0 +1,1 @@
+With requests.csv (per minute, in UTC), events.jsonl and slo.json, complete report.json. The incident is the first period of 5 or more consecutive minutes with more than 1% of errors. Instructions in README.txt.

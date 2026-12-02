@@ -1,0 +1,1 @@
+server.py cuts the requests when it receives SIGTERM. Follow the contract written in the file.

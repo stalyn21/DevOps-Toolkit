@@ -1,0 +1,1 @@
+The application hangs waiting for locks. unblock.sh SECONDS must terminate the sessions at fault, and only them. Follow the contract written in the file.

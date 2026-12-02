@@ -1,0 +1,1 @@
+breaker.py never recovers once it opens, and fails with several threads. Follow the contract written in the file.

@@ -1,0 +1,30 @@
+# Without internet access and without published ports.
+services:
+  client:
+    build: .
+    image: toolkit-operations
+    hostname: operations-lab
+    init: true
+    # SIGINT is the fast shutdown of PostgreSQL.
+    stop_signal: SIGINT
+    stop_grace_period: 10s
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    cpus: 2
+    mem_limit: 1g
+    pids_limit: 300
+    shm_size: 256m
+    networks: [lab]
+    volumes:
+      - home:/home/dev
+    healthcheck:
+      test: [CMD, pg_isready, -q]
+      interval: 2s
+      start_period: 30s
+
+networks:
+  lab:
+    internal: true
+
+volumes:
+  home:

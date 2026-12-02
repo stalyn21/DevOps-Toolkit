@@ -1,0 +1,1 @@
+archive.sh FILE NAME FOLDER archives the WAL of PostgreSQL, and can lose or overwrite it. Follow the contract written in the file.
