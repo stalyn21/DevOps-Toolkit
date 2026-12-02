@@ -11,6 +11,6 @@ COPY --from=actionlint /usr/local/bin/actionlint /usr/local/bin/actionlint
 COPY workflows /opt/workflows
 COPY exercise /usr/local/bin/exercise
 COPY entrypoint.sh /entrypoint.sh
-USER dev
+USER 1000
 WORKDIR /home/dev
 ENTRYPOINT ["/entrypoint.sh"]

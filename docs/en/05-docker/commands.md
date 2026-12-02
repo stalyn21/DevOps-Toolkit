@@ -4,7 +4,7 @@
 
 ```bash
 docker run --rm -it debian:13-slim bash
-docker run -d --name web -p 127.0.0.1:8080:80 nginx:1.29-alpine
+docker run -d --name web -p 127.0.0.1:8080:80 nginx:1.31-alpine
 docker run --rm -v "$PWD:/work:ro" -w /work python:3.13-slim python script.py
 docker run --rm --env-file .env IMAGE
 docker run -d --memory 256m --cpus 1 --pids-limit 100 IMAGE

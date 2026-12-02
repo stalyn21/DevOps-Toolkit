@@ -61,7 +61,12 @@ DEPS = [
     hub("alpine"),
     hub("debian", ignore={"slim"}),
     hub("python"),
-    hub("busybox", ignore={"latest", "1.37-does-not-exist", "1.37.alpine"}),
+    Dep("busybox", ("hub", "library/busybox"), [
+        hub("busybox").patterns[0],
+        rf'repository: busybox, tag: "{TAG}"',
+        rf'^tag: "{TAG}"$',  # the chart of the helm-release exercise, which uses busybox
+        rf"--set tag={TAG}",
+    ], {"latest", "1.38-does-not-exist", "1.38.alpine"}),
     hub("postgres", ignore={"latest", "17.6-alpine"}),
     hub("mongo"),
     hub("nginx"),

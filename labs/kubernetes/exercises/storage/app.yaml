@@ -32,7 +32,7 @@ spec:
             claimName: data
       containers:
         - name: db
-          image: busybox:1.37
+          image: busybox:1.38
           command: [sh, -c]
           args:
             - exec httpd -f -p 8080 -h /data

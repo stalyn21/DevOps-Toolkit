@@ -50,7 +50,7 @@ CHART_FIX='sed -i "s/^  name: web\$/  name: {{ .Release.Name }}-web/; s/app: web
 s/replicas: .*/replicas: {{ .Values.replicas }}/; s/{{ toYaml .Values.resources }}/{{- toYaml .Values.resources | nindent 12 }}/
 s/^    spec:/      annotations:\n        checksum\/config: {{ .Values.greeting | sha256sum }}\n&/" chart/templates/app.yaml'
 
-solve image "is not ready" 'k set image deployment/web web=busybox:1.37'
+solve image "is not ready" 'k set image deployment/web web=busybox:1.38'
 solve crash "is not ready" 'sed -i "s/key: GREETING/key: greeting/" app.yaml; k apply -f app.yaml'
 solve service "no ready endpoints" 'sed -i "s/app: website/app: web/; s/targetPort: 80/targetPort: http/" app.yaml; k apply -f app.yaml'
 solve pending "is not ready" 'sed -i "s/\"500\"/10m/" app.yaml; k apply -f app.yaml'
@@ -146,7 +146,7 @@ spec:
   securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }
   containers:
     - name: client
-      image: busybox:1.37
+      image: busybox:1.38
       command: [sleep, "3600"]
       securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
 Y

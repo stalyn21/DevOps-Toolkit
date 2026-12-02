@@ -50,7 +50,7 @@ apply() { k apply -f app.yaml; }
 start_image() { apply; }
 check_image() {
   rolled web
-  need "the image must be busybox:1.37" fact deployment/web '.spec.template.spec.containers[0].image == "busybox:1.37"'
+  need "the image must be busybox:1.38" fact deployment/web '.spec.template.spec.containers[0].image == "busybox:1.38"'
 }
 
 start_crash() { apply; }
@@ -98,7 +98,7 @@ start_rollout() {
   apply
   k rollout status deployment/web --timeout="${TIMEOUT}s"
   get deployment/web '{.metadata.uid}' >.uid
-  k set image deployment/web web=busybox:1.37-does-not-exist
+  k set image deployment/web web=busybox:1.38-does-not-exist
 }
 check_rollout() {
   rolled web
@@ -170,7 +170,7 @@ check_disruption() {
 
 start_helm_release() {
   helm install web chart -n "$NS" --wait --timeout "${TIMEOUT}s"
-  ! helm upgrade web chart -n "$NS" --set tag=1.37-does-not-exist --wait --timeout 15s
+  ! helm upgrade web chart -n "$NS" --set tag=1.38-does-not-exist --wait --timeout 15s
 }
 check_helm_release() {
   need "the release is not deployed" test "$(helm status web -n "$NS" -o json | jq -r .info.status)" = deployed

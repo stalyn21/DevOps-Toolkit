@@ -15,7 +15,7 @@ spec:
       terminationGracePeriodSeconds: 1
       containers:
         - name: web
-          image: busybox:1.37.alpine
+          image: busybox:1.38.alpine
           command: [sh, -c]
           args:
             - mkdir -p /tmp/www && echo hello >/tmp/www/index.html && exec httpd -f -p 8080 -h /tmp/www

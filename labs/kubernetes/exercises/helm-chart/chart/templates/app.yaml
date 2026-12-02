@@ -22,7 +22,7 @@ spec:
       terminationGracePeriodSeconds: 1
       containers:
         - name: web
-          image: busybox:1.37
+          image: busybox:1.38
           command: [sh, -c]
           args:
             - mkdir -p /tmp/www && echo "$GREETING" >/tmp/www/index.html && exec httpd -f -p 8080 -h /tmp/www

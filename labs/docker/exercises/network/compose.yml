@@ -1,18 +1,18 @@
 services:
   web:
-    image: busybox:1.37
+    image: busybox:1.38
     init: true
     command: ['sleep', 'infinity']
     networks: [front]
 
   api:
-    image: busybox:1.37
+    image: busybox:1.38
     init: true
     command: ['nc', '-lk', '-p', '8080', '-e', 'cat']
     networks: [front]
 
   db:
-    image: busybox:1.37
+    image: busybox:1.38
     init: true
     command: ['nc', '-lk', '-p', '5432', '-e', 'cat']
     networks: [back]

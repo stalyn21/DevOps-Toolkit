@@ -42,7 +42,7 @@ bad() {
 }
 
 solve big-image "too large" 'sed -i "1s/\$/ AS build/; /^CMD/d" Dockerfile
-  printf "FROM alpine:3.23\nCOPY --from=build /usr/local/bin/hello /usr/local/bin/hello\nCMD [\"hello\"]\n" >> Dockerfile'
+  printf "FROM alpine:3.24\nCOPY --from=build /usr/local/bin/hello /usr/local/bin/hello\nCMD [\"hello\"]\n" >> Dockerfile'
 solve cache "installs the dependencies again" \
   'sed -i "s/^COPY . ./COPY install.sh requirements.txt .\//; s/^CMD/COPY app.sh .\n&/" Dockerfile'
 solve secret "image history" 'sed -i "/^ARG/d; /^ENV/d; s/^RUN .*/RUN --mount=type=secret,id=token .\/download.sh \"\$(cat \/run\/secrets\/token)\" > data/" Dockerfile'
@@ -80,14 +80,14 @@ bad "publishing the database is rejected" network "publish ports" \
 bad "waiting only for the start is rejected" startup "healthy database" \
   'printf "    healthcheck:\n      test: [\"CMD\", \"pg_isready\"]\n" >> compose.yml'
 bad "a blind cache is rejected" cache "must install the dependencies again" \
-  'printf "FROM alpine:3.23\nWORKDIR /app\nRUN cat /proc/sys/kernel/random/uuid > /dependencies.id\nCOPY . .\n" > Dockerfile'
+  'printf "FROM alpine:3.24\nWORKDIR /app\nRUN cat /proc/sys/kernel/random/uuid > /dependencies.id\nCOPY . .\n" > Dockerfile'
 
 refuse "start does not overwrite your work" "already exists" ex start data
 refuse "unknown exercises are rejected" "unknown exercise" ex start ../x
 
 # Same prefix, but without the identity of an exercise.
 docker volume create toolkit-docker-neighbor >/dev/null
-docker create --name toolkit-docker-neighbor -v toolkit-docker-neighbor:/v busybox:1.37 true >/dev/null
+docker create --name toolkit-docker-neighbor -v toolkit-docker-neighbor:/v busybox:1.38 true >/dev/null
 touch "$DOCKER_LAB_WORK/mine"
 refuse "reset does not delete unknown files" "not empty" env LC_ALL=C "$LAB_DIR/run" reset
 check "reset does not touch other containers" docker inspect toolkit-docker-neighbor

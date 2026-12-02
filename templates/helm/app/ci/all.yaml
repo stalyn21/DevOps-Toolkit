@@ -1,5 +1,5 @@
 # Enables every option. Used by the checks.
-image: { repository: busybox, tag: "1.37" }
+image: { repository: busybox, tag: "1.38" }
 config: { LOG_LEVEL: info }
 secretName: app
 initCommand: ["true"]

@@ -64,18 +64,18 @@ kubectl logs -l app=web --prefix -f --max-log-requests=10
 kubectl exec -it deployment/web -- sh
 kubectl port-forward service/web 8080:80
 kubectl cp NAME:/tmp/report.txt report.txt   # needs tar in the container
-kubectl debug -it NAME --image=busybox:1.37 --target=web
-kubectl debug NAME -it --copy-to=web-debug --image=busybox:1.37 --share-processes
-kubectl run client --rm -it --restart=Never --image=busybox:1.37 -- sh
+kubectl debug -it NAME --image=busybox:1.38 --target=web
+kubectl debug NAME -it --copy-to=web-debug --image=busybox:1.38 --share-processes
+kubectl run client --rm -it --restart=Never --image=busybox:1.38 -- sh
 ```
 
 ## Generate manifests
 
 ```bash
-kubectl create deployment web --image=busybox:1.37 --dry-run=client -o yaml
+kubectl create deployment web --image=busybox:1.38 --dry-run=client -o yaml
 kubectl create configmap settings --from-file=app.ini --dry-run=client -o yaml
 kubectl create secret generic db --from-file=password=password.txt --dry-run=client -o yaml
-kubectl create job check --image=busybox:1.37 --dry-run=client -o yaml -- date
+kubectl create job check --image=busybox:1.38 --dry-run=client -o yaml -- date
 kubectl create job manual --from=cronjob/report
 ```
 

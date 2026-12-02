@@ -105,7 +105,7 @@ Mide antes de subir el límite: una fuga solo tarda más. Un `emptyDir` con `med
 kubectl get endpointslices -l kubernetes.io/service-name=web
 kubectl get pods --show-labels
 kubectl get service web -o jsonpath='{.spec.selector} {.spec.ports}'
-kubectl run client --rm -it --restart=Never --image=busybox:1.37 -- wget -qO- -T 3 http://web
+kubectl run client --rm -it --restart=Never --image=busybox:1.38 -- wget -qO- -T 3 http://web
 ```
 
 - Sin endpoints: el selector no coincide, o ningún pod está listo.

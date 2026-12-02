@@ -2,7 +2,7 @@ FROM grafana/loki:3.7.11 AS loki
 FROM grafana/logcli:3.7.11 AS logcli
 
 FROM grafana/alloy:v1.22.0
-USER root
+USER 0
 # hadolint ignore=DL3008
 RUN apt-get update \
   && apt-get install -y --no-install-recommends bash-completion ca-certificates curl jq less nano procps python3 \
@@ -16,7 +16,7 @@ COPY exercises /opt/exercises
 COPY exercise /usr/local/bin/exercise
 COPY verify.py loki.yml /opt/
 ENV LOKI_ADDR=http://loki:3100
-USER dev
+USER 1100
 WORKDIR /home/dev
 ENTRYPOINT []
 CMD ["sleep", "infinity"]

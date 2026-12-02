@@ -12,6 +12,6 @@ COPY --from=prometheus /bin/prometheus /bin/promtool /usr/local/bin/
 COPY --from=alertmanager /bin/amtool /usr/local/bin/
 COPY exercises /opt/exercises
 COPY exercise /usr/local/bin/exercise
-USER dev
+USER 1000
 WORKDIR /home/dev
 CMD ["sleep", "infinity"]

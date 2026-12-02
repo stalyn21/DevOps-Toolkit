@@ -9,6 +9,6 @@ RUN apt-get update \
   && install -d -o dev -g dev /home/dev/work
 COPY scenarios /opt/scenarios
 COPY scenario /usr/local/bin/scenario
-USER dev
+USER 1000
 WORKDIR /home/dev
 CMD ["sleep", "infinity"]

@@ -1,6 +1,6 @@
 services:
   app:
-    image: alpine:3.23
+    image: alpine:3.24
     init: true
     environment:
       CACHE_MB: 64

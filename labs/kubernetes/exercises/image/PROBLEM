@@ -1,1 +1,1 @@
-The web deployment does not start: its image cannot be downloaded. The correct one is busybox:1.37.
+The web deployment does not start: its image cannot be downloaded. The correct one is busybox:1.38.

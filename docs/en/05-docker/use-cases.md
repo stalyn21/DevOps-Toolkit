@@ -117,9 +117,9 @@ docker compose exec -T db pg_restore -U postgres -d restored --exit-on-error < a
 With the container stopped:
 
 ```bash
-docker run --rm -v data:/from:ro -v "$PWD:/to" alpine:3.23 tar -C /from -czf /to/data.tar.gz .
+docker run --rm -v data:/from:ro -v "$PWD:/to" alpine:3.24 tar -C /from -czf /to/data.tar.gz .
 docker volume create data-copy
-docker run --rm -v data-copy:/to -v "$PWD:/from:ro" alpine:3.23 tar -C /to -xzf /from/data.tar.gz
+docker run --rm -v data-copy:/to -v "$PWD:/from:ro" alpine:3.24 tar -C /to -xzf /from/data.tar.gz
 ```
 
 ## Update without surprises

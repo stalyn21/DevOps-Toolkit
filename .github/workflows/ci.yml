@@ -28,7 +28,7 @@ jobs:
       - run: shellcheck -x .github/install-kube-tools.sh lab labs/*.sh labs/*/*.sh labs/git/scenario labs/linux/scenario labs/linux/scenarios/service labs/linux/scenarios/cron/like-cron templates/linux/script.sh labs/github/exercise labs/docker/run labs/docker/exercise labs/kubernetes/run labs/kubernetes/exercise labs/kubernetes/app labs/prometheus/exercise labs/grafana/exercise labs/logs/exercise labs/traces/exercise labs/security/exercise labs/operations/exercise templates/operations/*.sh templates/security/verify-image.sh scripts/check_stack.sh
       - run: docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12
       - run: docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12 templates/github/ci.yml templates/github/release.yml templates/security/scan.yml
-      - run: docker run --rm -v "$PWD:/repo:ro" -w /repo hadolint/hadolint:v2.14.0 hadolint labs/*/Dockerfile templates/docker/Dockerfile
+      - run: docker run --rm -v "$PWD:/repo:ro" -w /repo hadolint/hadolint:v2.15.1 hadolint labs/*/Dockerfile templates/docker/Dockerfile
 
   scan:
     runs-on: ubuntu-24.04

@@ -105,7 +105,7 @@ Measure before raising the limit: a leak only takes longer. An `emptyDir` with `
 kubectl get endpointslices -l kubernetes.io/service-name=web
 kubectl get pods --show-labels
 kubectl get service web -o jsonpath='{.spec.selector} {.spec.ports}'
-kubectl run client --rm -it --restart=Never --image=busybox:1.37 -- wget -qO- -T 3 http://web
+kubectl run client --rm -it --restart=Never --image=busybox:1.38 -- wget -qO- -T 3 http://web
 ```
 
 - Without endpoints: the selector does not match, or no pod is ready.

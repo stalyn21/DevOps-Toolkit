@@ -13,6 +13,6 @@ COPY verify.py /opt/verify.py
 COPY exercises /opt/exercises
 COPY exercise /usr/local/bin/exercise
 ENV PATH=/usr/lib/postgresql/17/bin:$PATH PGHOST=/tmp PGDATABASE=shop PYTHONDONTWRITEBYTECODE=1 TZ=UTC LANG=C.UTF-8
-USER dev
+USER 1000
 WORKDIR /home/dev
 CMD ["entrypoint"]

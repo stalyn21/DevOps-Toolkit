@@ -15,6 +15,6 @@ COPY store.py verify.py receiver.yml tempo.yml /opt/
 COPY exercises /opt/exercises
 COPY exercise /usr/local/bin/exercise
 ENV PYTHONDONTWRITEBYTECODE=1
-USER dev
+USER 1000
 WORKDIR /home/dev
 CMD ["sleep", "infinity"]

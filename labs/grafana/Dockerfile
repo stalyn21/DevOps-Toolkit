@@ -7,6 +7,6 @@ RUN apt-get update \
   && install -d -o dev -g dev /home/dev/work
 COPY exercises /opt/exercises
 COPY exercise /usr/local/bin/exercise
-USER dev
+USER 1000
 WORKDIR /home/dev
 CMD ["sleep", "infinity"]

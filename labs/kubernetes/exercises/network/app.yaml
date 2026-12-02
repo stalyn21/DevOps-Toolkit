@@ -15,7 +15,7 @@ spec:
       terminationGracePeriodSeconds: 1
       containers:
         - name: db
-          image: busybox:1.37
+          image: busybox:1.38
           command: [sh, -c]
           args:
             - |
@@ -62,7 +62,7 @@ spec:
       terminationGracePeriodSeconds: 1
       containers:
         - name: api
-          image: busybox:1.37
+          image: busybox:1.38
           command: [sh, -c]
           args:
             - mkdir -p /tmp/www && echo hello >/tmp/www/index.html && exec httpd -f -p 8080 -h /tmp/www
@@ -93,7 +93,7 @@ spec:
       terminationGracePeriodSeconds: 1
       containers:
         - name: other
-          image: busybox:1.37
+          image: busybox:1.38
           command: [sh, -c]
           args:
             - mkdir -p /tmp/www && echo hello >/tmp/www/index.html && exec httpd -f -p 8080 -h /tmp/www

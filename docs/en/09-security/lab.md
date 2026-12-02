@@ -24,7 +24,7 @@ exercise restart injection                   # discards your attempt
 | syft | 1.57.2 |
 | cosign | 3.1.6 |
 | sops | 3.13.3 |
-| age | 1.3.2 |
+| age | 1.4.0 |
 | zizmor | 1.33.1 |
 | registry (distribution) | 3.1.2 |
 
