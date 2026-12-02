@@ -138,7 +138,7 @@ def incident_data(seed: int) -> tuple[list, list, dict, dict]:
         elif minute in (40, 41):
             errors = rnd.randrange(60, 90)
         elif first + length <= minute < first + length + 5:
-            errors = rnd.randrange(5, 8)
+            errors = rnd.randrange(6, 9)  # 6/1099 > 0.5% and 8/900 < 1%
         rows.append((begin + timedelta(minutes=minute), total, errors))
     local = timezone(timedelta(hours=-5))
     detect = rnd.randrange(4, 12)
