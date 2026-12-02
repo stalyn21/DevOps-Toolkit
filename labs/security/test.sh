@@ -342,7 +342,9 @@ sed -i \"s/REPLACE_WITH_THE_PUBLIC_KEY_OF_[A-Z_]*/\$(age-keygen -y key.txt)/\" .
 printf 'host: h\ntoken: t0p\nprivate_key: k3y\n' > secrets.yml
 sops encrypt -i secrets.yml
 grep -q 'host: h' secrets.yml
-if grep -E 't0p|k3y' secrets.yml; then exit 1; fi
+# Only the values: the recipients of age 1.4 are long enough to contain any short text by chance.
+grep -q '^token: ENC\\[' secrets.yml
+grep -q '^private_key: ENC\\[' secrets.yml
 SOPS_AGE_KEY_FILE=key.txt sops decrypt secrets.yml | grep -q 'token: t0p'"
 refuse "start does not overwrite your work" "already exists" run "exercise start token"
 refuse "unknown exercises are rejected" "unknown exercise" run "exercise start ../x"
