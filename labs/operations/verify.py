@@ -1056,7 +1056,8 @@ def scenario(path: Path) -> tuple[Path, Path, str]:
     base, wal, data = path / "base", path / "arch ive", path / "origin"
     wal.mkdir(parents=True)
     server = Cluster(data)
-    (data / "archive.sh").write_text('test ! -e "$2" && cp "$1" "$2"\n')
+    # Atomic: a segment that is half copied never has its final name.
+    (data / "archive.sh").write_text('test ! -e "$2" && cp "$1" "$2.tmp" && mv "$2.tmp" "$2"\n')
     with (data / "postgresql.conf").open("a") as file:
         file.write(f"archive_mode = on\narchive_command = 'sh \"{data}/archive.sh\" \"%p\" \"{wal}/%f\"'\nmax_wal_senders = 4\n")
     need(server.start(), "the PostgreSQL of the verification does not start")
@@ -1073,7 +1074,9 @@ def scenario(path: Path) -> tuple[Path, Path, str]:
     server.sql("INSERT INTO orders VALUES (9999, 'after')")
     last = server.sql("SELECT pg_walfile_name(pg_current_wal_lsn())")[0][0]
     server.sql("SELECT pg_switch_wal()")
-    need(wait(lambda: (wal / last).exists(), 15), "the WAL of the verification was not archived")
+    # The server confirms it, so the immediate stop never cuts a copy.
+    need(wait(lambda: server.sql(f"SELECT last_archived_wal >= '{last}' FROM pg_stat_archiver") == [(True,)], 15),
+         "the WAL of the verification was not archived")
     server.stop()
     # The origin is lost, with its archive command: the archive must be read directly.
     (data / "archive.sh").unlink()
